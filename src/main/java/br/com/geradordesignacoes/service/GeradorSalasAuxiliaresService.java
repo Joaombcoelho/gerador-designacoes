@@ -95,6 +95,19 @@ public class GeradorSalasAuxiliaresService {
             boolean salaBHabilitada,
             boolean salaCHabilitada
     ) {
+        return gerar(data, partes, pessoas, designacoesPrincipais,
+                salaBHabilitada, salaCHabilitada, new HistoricoDesignacoes());
+    }
+
+    public ResultadoGeracaoSalasAuxiliares gerar(
+            LocalDate data,
+            List<Parte> partes,
+            List<Pessoa> pessoas,
+            List<Designacao> designacoesPrincipais,
+            boolean salaBHabilitada,
+            boolean salaCHabilitada,
+            HistoricoDesignacoes historicoMensal
+    ) {
         Objects.requireNonNull(data, "A data não pode ser nula.");
         Objects.requireNonNull(partes, "As partes não podem ser nulas.");
         Objects.requireNonNull(pessoas, "As pessoas não podem ser nulas.");
@@ -105,6 +118,9 @@ public class GeradorSalasAuxiliaresService {
 
         List<Designacao> geradas = new ArrayList<>();
         List<String> erros = new ArrayList<>();
+        ControleDesignacoes controleRodizio = new ControleDesignacoes(
+                historicoMensal == null ? new HistoricoDesignacoes() : historicoMensal);
+        registrarDesignacoesPrincipais(controleRodizio, designacoesPrincipais);
 
         if (!salaBHabilitada && !salaCHabilitada) {
             return new ResultadoGeracaoSalasAuxiliares(geradas, erros);
@@ -122,14 +138,14 @@ public class GeradorSalasAuxiliaresService {
             if (salaBHabilitada) {
                 gerarParaSala(
                         data, parte, pessoas, designacoesPrincipais,
-                        geradas, SalaAuxiliar.B, cursores, erros
+                        geradas, SalaAuxiliar.B, cursores, controleRodizio, erros
                 );
             }
 
             if (salaCHabilitada) {
                 gerarParaSala(
                         data, parte, pessoas, designacoesPrincipais,
-                        geradas, SalaAuxiliar.C, cursores, erros
+                        geradas, SalaAuxiliar.C, cursores, controleRodizio, erros
                 );
             }
         }
@@ -145,6 +161,7 @@ public class GeradorSalasAuxiliaresService {
             List<Designacao> geradas,
             SalaAuxiliar sala,
             Map<TipoParticipacao, Integer> cursores,
+            ControleDesignacoes controleRodizio,
             List<String> erros
     ) {
         List<Pessoa> bloqueadas = new ArrayList<>();
@@ -161,7 +178,7 @@ public class GeradorSalasAuxiliaresService {
         if (parte.getTipo() == TipoParte.LEITURA) {
             Pessoa leitor = selecionarCandidato(
                     pessoas, bloqueadas, parte, sala,
-                    TipoParticipacao.LEITOR, cursores
+                    TipoParticipacao.LEITOR, cursores, data, controleRodizio
             );
 
             if (leitor == null) {
@@ -175,6 +192,8 @@ public class GeradorSalasAuxiliaresService {
             geradas.add(
                     new Designacao(data, parte, leitor, null, salaDesignacao)
             );
+            controleRodizio.registrarParticipacao(new ParticipacaoDesignacao(
+                    data, leitor, parte, TipoParticipacao.LEITOR, salaDesignacao));
             return;
         }
 
@@ -185,7 +204,7 @@ public class GeradorSalasAuxiliaresService {
                     parte,
                     sala,
                     TipoParticipacao.ORADOR,
-                    cursores
+                    cursores, data, controleRodizio
             );
 
             if (orador == null) {
@@ -206,13 +225,15 @@ public class GeradorSalasAuxiliaresService {
                             salaDesignacao
                     )
             );
+            controleRodizio.registrarParticipacao(new ParticipacaoDesignacao(
+                    data, orador, parte, TipoParticipacao.ORADOR, salaDesignacao));
             return;
         }
 
         if (parte.getTipo() == TipoParte.DEMONSTRACAO) {
             Pessoa responsavel = selecionarCandidato(
                     pessoas, bloqueadas, parte, sala,
-                    TipoParticipacao.RESPONSAVEL, cursores
+                    TipoParticipacao.RESPONSAVEL, cursores, data, controleRodizio
             );
 
             if (responsavel == null) {
@@ -227,7 +248,7 @@ public class GeradorSalasAuxiliaresService {
 
             Pessoa ajudante = selecionarCandidato(
                     pessoas, bloqueadas, parte, sala,
-                    TipoParticipacao.AJUDANTE, cursores
+                    TipoParticipacao.AJUDANTE, cursores, data, controleRodizio
             );
 
             if (ajudante == null) {
@@ -243,6 +264,10 @@ public class GeradorSalasAuxiliaresService {
                             data, parte, responsavel, ajudante, salaDesignacao
                     )
             );
+            controleRodizio.registrarParticipacao(new ParticipacaoDesignacao(
+                    data, responsavel, parte, TipoParticipacao.RESPONSAVEL, salaDesignacao));
+            controleRodizio.registrarParticipacao(new ParticipacaoDesignacao(
+                    data, ajudante, parte, TipoParticipacao.AJUDANTE, salaDesignacao));
         }
     }
 
@@ -252,7 +277,9 @@ public class GeradorSalasAuxiliaresService {
             Parte parte,
             SalaAuxiliar sala,
             TipoParticipacao participacao,
-            Map<TipoParticipacao, Integer> cursores
+            Map<TipoParticipacao, Integer> cursores,
+            LocalDate data,
+            ControleDesignacoes controleRodizio
     ) {
         if (pessoas.isEmpty()) {
             return null;
@@ -269,6 +296,11 @@ public class GeradorSalasAuxiliaresService {
                 cursores.getOrDefault(participacao, 0),
                 pessoas.size()
         );
+        long menorUsoMensal = candidatos.stream()
+                .filter(p -> !bloqueadas.contains(p))
+                .mapToLong(p -> quantidadeNoMesSePapelDeDemonstracao(
+                        controleRodizio, p, participacao, data))
+                .min().orElse(0);
 
         for (int deslocamento = 0;
              deslocamento < pessoas.size();
@@ -279,7 +311,9 @@ public class GeradorSalasAuxiliaresService {
 
             if (candidato == null
                     || !candidatos.contains(candidato)
-                    || bloqueadas.contains(candidato)) {
+                    || bloqueadas.contains(candidato)
+                    || quantidadeNoMesSePapelDeDemonstracao(
+                            controleRodizio, candidato, participacao, data) > menorUsoMensal) {
                 continue;
             }
 
@@ -294,6 +328,43 @@ public class GeradorSalasAuxiliaresService {
         }
 
         return null;
+    }
+
+    private long quantidadeNoMesSePapelDeDemonstracao(
+            ControleDesignacoes controle,
+            Pessoa pessoa,
+            TipoParticipacao participacao,
+            LocalDate data
+    ) {
+        if (participacao != TipoParticipacao.RESPONSAVEL
+                && participacao != TipoParticipacao.AJUDANTE) {
+            return 0;
+        }
+        // Responsável e ajudante compartilham a mesma rodada mensal,
+        // considerando também as participações das outras salas.
+        return controle.quantidadeParticipacoesDemonstracaoNoMes(
+                pessoa, java.time.YearMonth.from(data));
+    }
+
+    private void registrarDesignacoesPrincipais(
+            ControleDesignacoes controle,
+            List<Designacao> designacoes
+    ) {
+        for (Designacao designacao : designacoes) {
+            TipoParte tipo = designacao.parte().getTipo();
+            if (tipo == TipoParte.DEMONSTRACAO) {
+                if (designacao.responsavel() != null) {
+                    controle.registrarParticipacao(new ParticipacaoDesignacao(
+                            designacao.data(), designacao.responsavel(), designacao.parte(),
+                            TipoParticipacao.RESPONSAVEL, designacao.sala()));
+                }
+                if (designacao.ajudante() != null) {
+                    controle.registrarParticipacao(new ParticipacaoDesignacao(
+                            designacao.data(), designacao.ajudante(), designacao.parte(),
+                            TipoParticipacao.AJUDANTE, designacao.sala()));
+                }
+            }
+        }
     }
 
     private void adicionarParticipantesDaParte(

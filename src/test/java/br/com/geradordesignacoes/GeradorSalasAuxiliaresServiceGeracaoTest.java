@@ -1,6 +1,8 @@
 package br.com.geradordesignacoes;
 
 import br.com.geradordesignacoes.model.Designacao;
+import br.com.geradordesignacoes.model.HistoricoDesignacoes;
+import br.com.geradordesignacoes.model.ParticipacaoDesignacao;
 import br.com.geradordesignacoes.model.Parte;
 import br.com.geradordesignacoes.model.Pessoa;
 import br.com.geradordesignacoes.model.Privilegio;
@@ -584,6 +586,38 @@ class GeradorSalasAuxiliaresServiceGeracaoTest {
                 resultado.designacoes().get(1).responsavel(),
                 resultado.designacoes().get(1).ajudante()
         );
+    }
+
+    @Test
+    void devePriorizarResponsavelQueAindaNaoAtuouNoMesNasSalasAuxiliares() {
+        Parte parteAtual = parteDemonstracao("Demonstração atual");
+        Parte parteAnterior = parteDemonstracao("Demonstração anterior");
+        Pessoa responsavelJaUsado = responsavel("Responsável já usado");
+        Pessoa responsavelDisponivel = responsavel("Responsável disponível");
+        Pessoa ajudante = ajudante("Ajudante");
+
+        HistoricoDesignacoes historico = new HistoricoDesignacoes(List.of(
+                new ParticipacaoDesignacao(
+                        LocalDate.of(2026, 10, 5),
+                        responsavelJaUsado,
+                        parteAnterior,
+                        TipoParticipacao.RESPONSAVEL
+                )
+        ));
+
+        ResultadoGeracaoSalasAuxiliares resultado = service.gerar(
+                LocalDate.of(2026, 10, 19),
+                List.of(parteAtual),
+                List.of(responsavelJaUsado, responsavelDisponivel, ajudante),
+                List.of(),
+                true,
+                false,
+                historico
+        );
+
+        assertTrue(resultado.erros().isEmpty());
+        assertEquals(1, resultado.designacoes().size());
+        assertSame(responsavelDisponivel, resultado.designacoes().getFirst().responsavel());
     }
 
     private Parte criarParteDiscurso(String nome) {
