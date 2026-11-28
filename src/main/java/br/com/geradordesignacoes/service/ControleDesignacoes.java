@@ -4,6 +4,7 @@ import br.com.geradordesignacoes.model.HistoricoDesignacoes;
 import br.com.geradordesignacoes.model.Parte;
 import br.com.geradordesignacoes.model.ParticipacaoDesignacao;
 import br.com.geradordesignacoes.model.Pessoa;
+import br.com.geradordesignacoes.model.SecaoParte;
 import br.com.geradordesignacoes.model.TipoParte;
 import br.com.geradordesignacoes.model.TipoParticipacao;
 
@@ -254,6 +255,37 @@ public class ControleDesignacoes {
                 parte,
                 tipoParticipacao
         );
+    }
+
+    /**
+     * Conta as participações de uma pessoa em uma seção durante o mês.
+     * Usado para distribuir as partes da seção Tesouros como um único rodízio.
+     */
+    public long quantidadeParticipacoesNaSecaoNoMes(
+            Pessoa pessoa,
+            SecaoParte secao,
+            YearMonth mes
+    ) {
+        if (pessoa == null || secao == null || mes == null) return 0;
+        return historico.participacoes().stream()
+                .filter(p -> p.pessoa().equals(pessoa))
+                .filter(p -> p.parte().getSecao() == secao)
+                .filter(p -> YearMonth.from(p.data()).equals(mes))
+                .count();
+    }
+
+    /** Conta quantas vezes a pessoa recebeu uma parte específica no mês. */
+    public long quantidadeVezesNaParteNoMes(
+            Pessoa pessoa,
+            Parte parte,
+            YearMonth mes
+    ) {
+        if (pessoa == null || parte == null || mes == null) return 0;
+        return historico.participacoes().stream()
+                .filter(p -> p.pessoa().equals(pessoa))
+                .filter(p -> p.parte().equals(parte))
+                .filter(p -> YearMonth.from(p.data()).equals(mes))
+                .count();
     }
 
     public long quantidadeVezesNoMes(
