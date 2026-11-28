@@ -297,6 +297,7 @@ public class GeradorSalasAuxiliaresService {
                 pessoas.size()
         );
         long menorUsoMensal = candidatos.stream()
+                .filter(p -> !bloqueadas.contains(p))
                 .mapToLong(p -> quantidadeNoMesSePapelDeDemonstracao(
                         controleRodizio, p, participacao, data))
                 .min().orElse(0);
