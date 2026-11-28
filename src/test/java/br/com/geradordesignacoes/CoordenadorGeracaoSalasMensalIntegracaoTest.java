@@ -146,17 +146,29 @@ class CoordenadorGeracaoSalasMensalIntegracaoTest
                 .filter(p -> YearMonth.from(p.data()).equals(YearMonth.of(2026, 7)))
                 .toList();
 
-        for (TipoParticipacao papel : List.of(
-                TipoParticipacao.RESPONSAVEL, TipoParticipacao.AJUDANTE)) {
-            Map<Pessoa, Long> quantidadePorPessoa = demonstracoes.stream()
-                    .filter(p -> p.tipoParticipacao() == papel)
-                    .collect(Collectors.groupingBy(
-                            ParticipacaoDesignacao::pessoa, Collectors.counting()));
+        Map<Pessoa, Long> quantidadeGlobalPorPessoa = demonstracoes.stream()
+                .collect(Collectors.groupingBy(
+                        ParticipacaoDesignacao::pessoa, Collectors.counting()));
 
-            assertTrue(quantidadePorPessoa.values().stream().allMatch(q -> q <= 1),
-                    "Uma pessoa recebeu mais de uma participação como " + papel
-                            + " antes de a lista mensal ser percorrida: "
-                            + quantidadePorPessoa);
+        assertEquals(pessoas.size(), quantidadeGlobalPorPessoa.size(),
+                "Todas as pessoas elegíveis deveriam receber uma primeira designação "
+                        + "antes de qualquer segunda participação.");
+        assertTrue(quantidadeGlobalPorPessoa.values().stream().allMatch(q -> q >= 1 && q <= 2),
+                "A segunda participação só pode começar depois que todos receberam "
+                        + "a primeira, independentemente do papel: "
+                        + quantidadeGlobalPorPessoa);
+
+        for (Pessoa pessoa : pessoas) {
+            long comoResponsavel = demonstracoes.stream()
+                    .filter(p -> p.pessoa().equals(pessoa))
+                    .filter(p -> p.tipoParticipacao() == TipoParticipacao.RESPONSAVEL)
+                    .count();
+            long comoAjudante = demonstracoes.stream()
+                    .filter(p -> p.pessoa().equals(pessoa))
+                    .filter(p -> p.tipoParticipacao() == TipoParticipacao.AJUDANTE)
+                    .count();
+            assertTrue(comoResponsavel + comoAjudante <= 2,
+                    "Pessoa recebeu mais de duas designações no mês: " + pessoa.getNome());
         }
 
         Set<String> duplas = new HashSet<>();
