@@ -310,6 +310,27 @@ public class ControleDesignacoesTest {
     }
 
     @Test
+    void naoDeveAssociarResponsavelEAjudanteDeSalasDiferentesComoDupla() {
+        Pessoa responsavel = criarPessoa();
+        Pessoa ajudante = new Pessoa(
+                "Ajudante Teste", Sexo.MASCULINO, true, true, true,
+                true, false, Privilegio.PUBLICADOR);
+        Parte parte = new Parte(
+                "Demonstração", TipoParte.DEMONSTRACAO,
+                Privilegio.SERVO_MINISTERIAL, true, SexoPermitido.MASCULINO,
+                2, false, List.of(TipoParticipacao.RESPONSAVEL, TipoParticipacao.AJUDANTE));
+        HistoricoDesignacoes historico = new HistoricoDesignacoes(List.of(
+                new ParticipacaoDesignacao(LocalDate.of(2026, 11, 3), responsavel,
+                        parte, TipoParticipacao.RESPONSAVEL, SalaDesignacao.PRINCIPAL),
+                new ParticipacaoDesignacao(LocalDate.of(2026, 11, 3), ajudante,
+                        parte, TipoParticipacao.AJUDANTE, SalaDesignacao.B)));
+        ControleDesignacoes controle = new ControleDesignacoes(historico);
+
+        assertEquals(0, controle.quantidadeVezesDuplaNoMes(
+                responsavel, ajudante, java.time.YearMonth.of(2026, 11)));
+    }
+
+    @Test
     void deveContarResponsavelEAjudanteComoUmaUnicaRodadaMensalGlobal() {
         Pessoa pessoa = criarPessoa();
         Parte parte = criarParte();
