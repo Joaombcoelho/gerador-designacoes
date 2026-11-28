@@ -250,15 +250,25 @@ public class GeradorEscala {
         return dirigente != null || leitor != null;
     }
 
-    private MelhorDuplaDemonstracao selecionarMelhorDuplaDemonstracao(LocalDate data, Parte parte, List<Pessoa> pessoas, ControleDesignacoes controleDesignacoes) {
+    private MelhorDuplaDemonstracao selecionarMelhorDuplaDemonstracao(
+            LocalDate data,
+            Parte parte,
+            List<Pessoa> pessoas,
+            ControleDesignacoes controleDesignacoes
+    ) {
         List<Pessoa> pessoasJaDesignadas = controleDesignacoes.getPessoasDesignadas();
         YearMonth mes = YearMonth.from(data);
         List<Pessoa> pessoasOrdenadas = new ArrayList<>(pessoas);
         pessoasOrdenadas.sort(Comparator.comparingInt(p ->
                 java.util.Objects.hash(p.getId(), p.getNome(), mes.getYear(), mes.getMonthValue())));
-        MelhorDuplaDemonstracao melhor = null;
-        int melhorPontuacao = Integer.MIN_VALUE;
-        long menorUsoMensalDaDupla = Long.MAX_VALUE;
+
+        MelhorDuplaDemonstracao melhorSemRepeticao = null;
+        MelhorDuplaDemonstracao melhorComRepeticao = null;
+        long menorUsoSemRepeticao = Long.MAX_VALUE;
+        long menorUsoComRepeticao = Long.MAX_VALUE;
+        int melhorPontuacaoSemRepeticao = Integer.MIN_VALUE;
+        int melhorPontuacaoComRepeticao = Integer.MIN_VALUE;
+
         for (Pessoa responsavel : pessoasOrdenadas) {
             for (Pessoa ajudante : pessoasOrdenadas) {
                 if (responsavel.equals(ajudante)) {
@@ -266,23 +276,19 @@ public class GeradorEscala {
                 }
 
                 /*
-                 * Regra do Presidente:
-                 *
-                 * O Presidente pode acumular somente
-                 * com a Oração Final.
-                 *
-                 * A demonstração possui duas participações
-                 * (responsável e ajudante), portanto o
-                 * Presidente não pode participar dela.
+                 * O Presidente não participa da demonstração:
+                 * sua acumulação permitida é somente com a Oração Final.
                  */
                 if (controleDesignacoes.ehPresidente(responsavel)
                         || controleDesignacoes.ehPresidente(ajudante)) {
                     continue;
                 }
 
-                if (!regrasService.podeFormarDemonstracao(parte, responsavel, ajudante, pessoasJaDesignadas)) {
+                if (!regrasService.podeFormarDemonstracao(
+                        parte, responsavel, ajudante, pessoasJaDesignadas)) {
                     continue;
                 }
+
                 ResultadoAvaliacaoPessoa avaliacaoResponsavel =
                         avaliadorPessoaService.avaliar(
                                 responsavel, parte, controleDesignacoes,
@@ -291,33 +297,44 @@ public class GeradorEscala {
                         avaliadorPessoaService.avaliar(
                                 ajudante, parte, controleDesignacoes,
                                 TipoParticipacao.AJUDANTE);
+
                 long participacoesResponsavel = controleDesignacoes
                         .quantidadeParticipacoesDemonstracaoNoMes(responsavel, mes);
                 long participacoesAjudante = controleDesignacoes
                         .quantidadeParticipacoesDemonstracaoNoMes(ajudante, mes);
-                long repeticoesDupla = controleDesignacoes.quantidadeVezesDuplaNoMes(
-                        responsavel, ajudante, mes);
-                // Primeiro esgota a primeira rodada global: a soma de usos
-                // mensais dos dois participantes tem prioridade absoluta.
-                // A avaliação e a repetição da dupla só desempata candidatos
-                // com o mesmo nível de uso mensal.
                 long usoMensalDaDupla = participacoesResponsavel + participacoesAjudante;
+                boolean repetida = controleDesignacoes.quantidadeVezesDuplaNoMes(
+                        responsavel, ajudante, mes) > 0;
                 int pontuacao = avaliacaoResponsavel.getTotal()
-                        + avaliacaoAjudante.getTotal()
-                        - (int) repeticoesDupla * 1_000;
+                        + avaliacaoAjudante.getTotal();
                 MelhorDuplaDemonstracao candidata =
                         new MelhorDuplaDemonstracao(responsavel, ajudante, pontuacao);
-                if (melhor == null
-                        || usoMensalDaDupla < menorUsoMensalDaDupla
-                        || (usoMensalDaDupla == menorUsoMensalDaDupla
-                        && pontuacao > melhorPontuacao)) {
-                    melhor = candidata;
-                    menorUsoMensalDaDupla = usoMensalDaDupla;
-                    melhorPontuacao = pontuacao;
+
+                if (!repetida) {
+                    if (melhorSemRepeticao == null
+                            || usoMensalDaDupla < menorUsoSemRepeticao
+                            || (usoMensalDaDupla == menorUsoSemRepeticao
+                            && pontuacao > melhorPontuacaoSemRepeticao)) {
+                        melhorSemRepeticao = candidata;
+                        menorUsoSemRepeticao = usoMensalDaDupla;
+                        melhorPontuacaoSemRepeticao = pontuacao;
+                    }
+                } else if (melhorComRepeticao == null
+                        || usoMensalDaDupla < menorUsoComRepeticao
+                        || (usoMensalDaDupla == menorUsoComRepeticao
+                        && pontuacao > melhorPontuacaoComRepeticao)) {
+                    melhorComRepeticao = candidata;
+                    menorUsoComRepeticao = usoMensalDaDupla;
+                    melhorPontuacaoComRepeticao = pontuacao;
                 }
             }
         }
-        return melhor;
+
+        // Uma dupla inédita tem prioridade absoluta sempre que houver
+        // combinação elegível. O equilíbrio mensal desempata dentro desse grupo.
+        return melhorSemRepeticao != null
+                ? melhorSemRepeticao
+                : melhorComRepeticao;
     }
 
     private TipoParticipacao encontrarParticipacao(Parte parte, TipoParticipacao esperada) {
