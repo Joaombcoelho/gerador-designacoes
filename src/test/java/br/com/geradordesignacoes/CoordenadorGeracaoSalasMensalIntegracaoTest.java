@@ -11,6 +11,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -124,6 +126,74 @@ class CoordenadorGeracaoSalasMensalIntegracaoTest
                                     p.sala() == SalaDesignacao.C),
                     "Histórico sem Sala C em " + data
             );
+        }
+    }
+
+    @Test
+    void deveCompletarRodizioMensalDeResponsaveisEAjudantesNasTresSalas() {
+        configuracaoDAO.salvar(new ConfiguracaoSalas(true, true));
+        CoordenadorGeracaoSalasService coordenador = criarCoordenador();
+
+        for (LocalDate data : datas) {
+            ResultadoGeracaoSalasCoordenadas resultado =
+                    coordenador.gerar(data, partes, pessoas);
+            assertFalse(resultado.possuiErros(),
+                    "Pendências em " + data + ": " + resultado.erros());
+
+            List<ParticipacaoDesignacao> participacoesAteData = historicoDAO.listarTodas().stream()
+                    .filter(p -> p.parte().getTipo() == TipoParte.DEMONSTRACAO)
+                    .filter(p -> YearMonth.from(p.data()).equals(YearMonth.of(2026, 7)))
+                    .toList();
+
+            Map<Pessoa, Long> contagemAteData = participacoesAteData.stream()
+                    .collect(Collectors.groupingBy(
+                            ParticipacaoDesignacao::pessoa, Collectors.counting()));
+
+            boolean segundaRodadaIniciada = contagemAteData.values().stream()
+                    .anyMatch(quantidade -> quantidade > 1);
+
+            assertFalse(segundaRodadaIniciada && contagemAteData.size() < pessoas.size(),
+                    "Uma segunda participação foi atribuída antes de todas as pessoas "
+                            + "elegíveis receberem a primeira. Data: " + data
+                            + "; distribuição: " + contagemAteData);
+        }
+
+        List<ParticipacaoDesignacao> demonstracoes = historicoDAO.listarTodas().stream()
+                .filter(p -> p.parte().getTipo() == TipoParte.DEMONSTRACAO)
+                .filter(p -> YearMonth.from(p.data()).equals(YearMonth.of(2026, 7)))
+                .toList();
+
+        Map<Pessoa, Long> quantidadeGlobalPorPessoa = demonstracoes.stream()
+                .collect(Collectors.groupingBy(
+                        ParticipacaoDesignacao::pessoa, Collectors.counting()));
+
+        assertEquals(pessoas.size(), quantidadeGlobalPorPessoa.size(),
+                "Todas as pessoas elegíveis deveriam receber uma primeira designação.");
+        assertTrue(quantidadeGlobalPorPessoa.values().stream().allMatch(q -> q >= 1 && q <= 2),
+                "Cada pessoa deve receber uma ou duas participações no mês, somando "
+                        + "responsável e ajudante: " + quantidadeGlobalPorPessoa);
+
+        Set<String> duplas = new HashSet<>();
+        for (ParticipacaoDesignacao responsavel : demonstracoes) {
+            if (responsavel.tipoParticipacao() != TipoParticipacao.RESPONSAVEL) {
+                continue;
+            }
+
+            List<ParticipacaoDesignacao> ajudantesDaDesignacao = demonstracoes.stream()
+                    .filter(p -> p.tipoParticipacao() == TipoParticipacao.AJUDANTE)
+                    .filter(p -> p.data().equals(responsavel.data()))
+                    .filter(p -> p.sala() == responsavel.sala())
+                    .filter(p -> p.parte().equals(responsavel.parte()))
+                    .toList();
+
+            assertEquals(1, ajudantesDaDesignacao.size(),
+                    "Cada demonstração deve ter exatamente um ajudante correspondente: "
+                            + responsavel.data() + " / " + responsavel.sala());
+
+            String chaveDupla = responsavel.pessoa().getNome()
+                    + " -> " + ajudantesDaDesignacao.getFirst().pessoa().getNome();
+            assertTrue(duplas.add(chaveDupla),
+                    "A mesma dupla foi repetida no mês, mesmo em outra sala: " + chaveDupla);
         }
     }
 
@@ -272,6 +342,22 @@ class CoordenadorGeracaoSalasMensalIntegracaoTest
                 )
         );
 
-        return List.of(leitura);
+        Parte demonstracao = parteDAO.salvar(
+                new Parte(
+                        "Demonstração",
+                        TipoParte.DEMONSTRACAO,
+                        Privilegio.PUBLICADOR,
+                        true,
+                        SexoPermitido.MASCULINO,
+                        2,
+                        false,
+                        List.of(
+                                TipoParticipacao.RESPONSAVEL,
+                                TipoParticipacao.AJUDANTE
+                        )
+                )
+        );
+
+        return List.of(leitura, demonstracao);
     }
 }
