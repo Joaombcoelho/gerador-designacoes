@@ -258,6 +258,7 @@ public class GeradorEscala {
                 java.util.Objects.hash(p.getId(), p.getNome(), mes.getYear(), mes.getMonthValue())));
         MelhorDuplaDemonstracao melhor = null;
         int melhorPontuacao = Integer.MIN_VALUE;
+        long menorUsoMensalDaDupla = Long.MAX_VALUE;
         for (Pessoa responsavel : pessoasOrdenadas) {
             for (Pessoa ajudante : pessoasOrdenadas) {
                 if (responsavel.equals(ajudante)) {
@@ -296,16 +297,22 @@ public class GeradorEscala {
                         .quantidadeParticipacoesDemonstracaoNoMes(ajudante, mes);
                 long repeticoesDupla = controleDesignacoes.quantidadeVezesDuplaNoMes(
                         responsavel, ajudante, mes);
-                // A prioridade é global por pessoa: atuar como responsável
-                // e ajudante conta igualmente para a primeira rodada mensal.
+                // Primeiro esgota a primeira rodada global: a soma de usos
+                // mensais dos dois participantes tem prioridade absoluta.
+                // A avaliação e a repetição da dupla só desempata candidatos
+                // com o mesmo nível de uso mensal.
+                long usoMensalDaDupla = participacoesResponsavel + participacoesAjudante;
                 int pontuacao = avaliacaoResponsavel.getTotal()
                         + avaliacaoAjudante.getTotal()
-                        - (int) (participacoesResponsavel + participacoesAjudante) * 10_000
                         - (int) repeticoesDupla * 1_000;
                 MelhorDuplaDemonstracao candidata =
                         new MelhorDuplaDemonstracao(responsavel, ajudante, pontuacao);
-                if (melhor == null || pontuacao > melhorPontuacao) {
+                if (melhor == null
+                        || usoMensalDaDupla < menorUsoMensalDaDupla
+                        || (usoMensalDaDupla == menorUsoMensalDaDupla
+                        && pontuacao > melhorPontuacao)) {
                     melhor = candidata;
+                    menorUsoMensalDaDupla = usoMensalDaDupla;
                     melhorPontuacao = pontuacao;
                 }
             }
