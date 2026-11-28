@@ -309,6 +309,24 @@ public class ControleDesignacoesTest {
                 ajudante, responsavel, java.time.YearMonth.of(2026, 11)));
     }
 
+    @Test
+    void deveContarResponsavelEAjudanteComoUmaUnicaRodadaMensalGlobal() {
+        Pessoa pessoa = criarPessoa();
+        Parte parte = criarParte();
+        HistoricoDesignacoes historico = new HistoricoDesignacoes(List.of(
+                new ParticipacaoDesignacao(LocalDate.of(2026, 12, 2), pessoa,
+                        parte, TipoParticipacao.RESPONSAVEL, SalaDesignacao.PRINCIPAL),
+                new ParticipacaoDesignacao(LocalDate.of(2026, 12, 9), pessoa,
+                        parte, TipoParticipacao.AJUDANTE, SalaDesignacao.B)
+        ));
+        ControleDesignacoes controle = new ControleDesignacoes(historico);
+
+        assertEquals(2, controle.quantidadeParticipacoesDemonstracaoNoMes(
+                pessoa, java.time.YearMonth.of(2026, 12)));
+        assertEquals(0, controle.quantidadeParticipacoesDemonstracaoNoMes(
+                pessoa, java.time.YearMonth.of(2027, 1)));
+    }
+
     private Pessoa criarPessoa() {
 
         return new Pessoa(
