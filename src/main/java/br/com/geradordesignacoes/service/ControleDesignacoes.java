@@ -4,10 +4,12 @@ import br.com.geradordesignacoes.model.HistoricoDesignacoes;
 import br.com.geradordesignacoes.model.Parte;
 import br.com.geradordesignacoes.model.ParticipacaoDesignacao;
 import br.com.geradordesignacoes.model.Pessoa;
+import br.com.geradordesignacoes.model.SecaoParte;
 import br.com.geradordesignacoes.model.TipoParte;
 import br.com.geradordesignacoes.model.TipoParticipacao;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -253,6 +255,88 @@ public class ControleDesignacoes {
                 parte,
                 tipoParticipacao
         );
+    }
+
+    /**
+     * Conta as participações de uma pessoa em uma seção durante o mês.
+     * Usado para distribuir as partes da seção Tesouros como um único rodízio.
+     */
+    public long quantidadeParticipacoesNaSecaoNoMes(
+            Pessoa pessoa,
+            SecaoParte secao,
+            YearMonth mes
+    ) {
+        if (pessoa == null || secao == null || mes == null) return 0;
+        return historico.participacoes().stream()
+                .filter(p -> p.pessoa().equals(pessoa))
+                .filter(p -> p.parte().getSecao() == secao)
+                .filter(p -> YearMonth.from(p.data()).equals(mes))
+                .count();
+    }
+
+    /** Conta quantas vezes a pessoa recebeu uma parte específica no mês. */
+    public long quantidadeVezesNaParteNoMes(
+            Pessoa pessoa,
+            Parte parte,
+            YearMonth mes
+    ) {
+        if (pessoa == null || parte == null || mes == null) return 0;
+        return historico.participacoes().stream()
+                .filter(p -> p.pessoa().equals(pessoa))
+                .filter(p -> p.parte().equals(parte))
+                .filter(p -> YearMonth.from(p.data()).equals(mes))
+                .count();
+    }
+
+    public long quantidadeVezesNoMes(
+            Pessoa pessoa,
+            TipoParticipacao tipoParticipacao,
+            YearMonth mes
+    ) {
+        if (pessoa == null || tipoParticipacao == null || mes == null) return 0;
+        return historico.participacoes().stream()
+                .filter(p -> p.pessoa().equals(pessoa))
+                .filter(p -> p.tipoParticipacao() == tipoParticipacao)
+                .filter(p -> YearMonth.from(p.data()).equals(mes))
+                .count();
+    }
+
+    /**
+     * Conta todas as designações de demonstração da pessoa no mês,
+     * sem separar responsável e ajudante nem distinguir as salas.
+     * A segunda participação só deve ocorrer após a primeira rodada
+     * de pessoas elegíveis e disponíveis.
+     */
+    public long quantidadeParticipacoesDemonstracaoNoMes(
+            Pessoa pessoa,
+            YearMonth mes
+    ) {
+        if (pessoa == null || mes == null) return 0;
+        return historico.participacoes().stream()
+                .filter(p -> p.pessoa().equals(pessoa))
+                .filter(p -> p.tipoParticipacao() == TipoParticipacao.RESPONSAVEL
+                        || p.tipoParticipacao() == TipoParticipacao.AJUDANTE)
+                .filter(p -> YearMonth.from(p.data()).equals(mes))
+                .count();
+    }
+
+    public long quantidadeVezesDuplaNoMes(
+            Pessoa responsavel,
+            Pessoa ajudante,
+            YearMonth mes
+    ) {
+        if (responsavel == null || ajudante == null || mes == null) return 0;
+        List<ParticipacaoDesignacao> participacoes = historico.participacoes();
+        return participacoes.stream()
+                .filter(p -> p.pessoa().equals(responsavel))
+                .filter(p -> p.tipoParticipacao() == TipoParticipacao.RESPONSAVEL)
+                .filter(p -> YearMonth.from(p.data()).equals(mes))
+                .filter(p -> participacoes.stream().anyMatch(a ->
+                        a.data().equals(p.data())
+                                && a.pessoa().equals(ajudante)
+                                && a.parte().equals(p.parte())
+                                && a.tipoParticipacao() == TipoParticipacao.AJUDANTE))
+                .count();
     }
 
     public void definirPresidente(

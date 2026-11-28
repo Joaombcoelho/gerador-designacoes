@@ -4,6 +4,8 @@ import br.com.geradordesignacoes.dao.PessoaDAO;
 import br.com.geradordesignacoes.model.*;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.Comparator;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -175,7 +177,7 @@ public class GeradorEscala {
     }
 
     private boolean designarDemonstracao(LocalDate data, Parte parte, List<Pessoa> pessoas, List<Designacao> designacoes, ControleDesignacoes controleDesignacoes) {
-        MelhorDuplaDemonstracao dupla = selecionarMelhorDuplaDemonstracao(parte, pessoas, controleDesignacoes);
+        MelhorDuplaDemonstracao dupla = selecionarMelhorDuplaDemonstracao(data, parte, pessoas, controleDesignacoes);
         if (dupla == null) {
             return false;
         }
@@ -248,11 +250,17 @@ public class GeradorEscala {
         return dirigente != null || leitor != null;
     }
 
-    private MelhorDuplaDemonstracao selecionarMelhorDuplaDemonstracao(Parte parte, List<Pessoa> pessoas, ControleDesignacoes controleDesignacoes) {
+    private MelhorDuplaDemonstracao selecionarMelhorDuplaDemonstracao(LocalDate data, Parte parte, List<Pessoa> pessoas, ControleDesignacoes controleDesignacoes) {
         List<Pessoa> pessoasJaDesignadas = controleDesignacoes.getPessoasDesignadas();
+        YearMonth mes = YearMonth.from(data);
+        List<Pessoa> pessoasOrdenadas = new ArrayList<>(pessoas);
+        pessoasOrdenadas.sort(Comparator.comparingInt(p ->
+                java.util.Objects.hash(p.getId(), p.getNome(), mes.getYear(), mes.getMonthValue())));
         MelhorDuplaDemonstracao melhor = null;
-        for (Pessoa responsavel : pessoas) {
-            for (Pessoa ajudante : pessoas) {
+        int melhorPontuacao = Integer.MIN_VALUE;
+        long menorUsoMensalDaDupla = Long.MAX_VALUE;
+        for (Pessoa responsavel : pessoasOrdenadas) {
+            for (Pessoa ajudante : pessoasOrdenadas) {
                 if (responsavel.equals(ajudante)) {
                     continue;
                 }
@@ -275,11 +283,37 @@ public class GeradorEscala {
                 if (!regrasService.podeFormarDemonstracao(parte, responsavel, ajudante, pessoasJaDesignadas)) {
                     continue;
                 }
-                ResultadoAvaliacaoPessoa avaliacaoResponsavel = avaliadorPessoaService.avaliar(responsavel, parte, controleDesignacoes);
-                ResultadoAvaliacaoPessoa avaliacaoAjudante = avaliadorPessoaService.avaliar(ajudante, parte, controleDesignacoes);
-                MelhorDuplaDemonstracao candidata = new MelhorDuplaDemonstracao(responsavel, ajudante, avaliacaoResponsavel.getTotal() + avaliacaoAjudante.getTotal());
-                if (melhor == null || candidata.pontuacaoTotal() > melhor.pontuacaoTotal()) {
+                ResultadoAvaliacaoPessoa avaliacaoResponsavel =
+                        avaliadorPessoaService.avaliar(
+                                responsavel, parte, controleDesignacoes,
+                                TipoParticipacao.RESPONSAVEL);
+                ResultadoAvaliacaoPessoa avaliacaoAjudante =
+                        avaliadorPessoaService.avaliar(
+                                ajudante, parte, controleDesignacoes,
+                                TipoParticipacao.AJUDANTE);
+                long participacoesResponsavel = controleDesignacoes
+                        .quantidadeParticipacoesDemonstracaoNoMes(responsavel, mes);
+                long participacoesAjudante = controleDesignacoes
+                        .quantidadeParticipacoesDemonstracaoNoMes(ajudante, mes);
+                long repeticoesDupla = controleDesignacoes.quantidadeVezesDuplaNoMes(
+                        responsavel, ajudante, mes);
+                // Primeiro esgota a primeira rodada global: a soma de usos
+                // mensais dos dois participantes tem prioridade absoluta.
+                // A avaliação e a repetição da dupla só desempata candidatos
+                // com o mesmo nível de uso mensal.
+                long usoMensalDaDupla = participacoesResponsavel + participacoesAjudante;
+                int pontuacao = avaliacaoResponsavel.getTotal()
+                        + avaliacaoAjudante.getTotal()
+                        - (int) repeticoesDupla * 1_000;
+                MelhorDuplaDemonstracao candidata =
+                        new MelhorDuplaDemonstracao(responsavel, ajudante, pontuacao);
+                if (melhor == null
+                        || usoMensalDaDupla < menorUsoMensalDaDupla
+                        || (usoMensalDaDupla == menorUsoMensalDaDupla
+                        && pontuacao > melhorPontuacao)) {
                     melhor = candidata;
+                    menorUsoMensalDaDupla = usoMensalDaDupla;
+                    melhorPontuacao = pontuacao;
                 }
             }
         }

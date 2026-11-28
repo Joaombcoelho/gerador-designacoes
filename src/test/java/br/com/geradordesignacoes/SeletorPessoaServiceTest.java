@@ -326,6 +326,65 @@ public class SeletorPessoaServiceTest {
         assertEquals(candidato, diagnostico.escolhido().getPessoa());
     }
 
+    @Test
+    void devePriorizarQuemAindaNaoRecebeuParteDaSecaoTesourosNoMes() {
+        Pessoa jaDesignado = criarPessoa("Já designado", Privilegio.ANCIAO);
+        Pessoa aindaNaoDesignado = criarPessoa("Ainda não designado", Privilegio.PUBLICADOR);
+        Parte primeiraParte = criarParteTesouros("Primeira parte", 1);
+        Parte segundaParte = criarParteTesouros("Segunda parte", 2);
+        LocalDate dataAnterior = LocalDate.of(2026, 11, 3);
+        HistoricoDesignacoes historico = new HistoricoDesignacoes(List.of(
+                new ParticipacaoDesignacao(dataAnterior, jaDesignado, primeiraParte,
+                        TipoParticipacao.RESPONSAVEL)
+        ));
+        ControleDesignacoes controle = new ControleDesignacoes(historico);
+
+        DiagnosticoSelecaoPessoa diagnostico = seletor.selecionarComDiagnostico(
+                segundaParte, List.of(jaDesignado, aindaNaoDesignado), controle,
+                LocalDate.of(2026, 11, 10));
+
+        assertEquals(aindaNaoDesignado, diagnostico.escolhido().getPessoa());
+    }
+
+    @Test
+    void deveEquilibrarCadaParteQuandoUsoMensalDaSecaoForIgual() {
+        Pessoa repetiuParte = criarPessoa("Repetiu parte", Privilegio.PUBLICADOR);
+        Pessoa outraParte = criarPessoa("Outra parte", Privilegio.PUBLICADOR);
+        Parte primeiraParte = criarParteTesouros("Primeira parte", 1);
+        Parte segundaParte = criarParteTesouros("Segunda parte", 2);
+        HistoricoDesignacoes historico = new HistoricoDesignacoes(List.of(
+                new ParticipacaoDesignacao(LocalDate.of(2026, 11, 3), repetiuParte,
+                        segundaParte, TipoParticipacao.RESPONSAVEL),
+                new ParticipacaoDesignacao(LocalDate.of(2026, 11, 3), outraParte,
+                        primeiraParte, TipoParticipacao.RESPONSAVEL)
+        ));
+        ControleDesignacoes controle = new ControleDesignacoes(historico);
+
+        DiagnosticoSelecaoPessoa diagnostico = seletor.selecionarComDiagnostico(
+                segundaParte, List.of(repetiuParte, outraParte), controle,
+                LocalDate.of(2026, 11, 10));
+
+        assertEquals(outraParte, diagnostico.escolhido().getPessoa());
+    }
+
+    private Parte criarParteTesouros(String nome, int ordem) {
+        return new Parte(
+                nome,
+                TipoParte.DISCURSO_TESOUROS,
+                Privilegio.PUBLICADOR,
+                false,
+                SexoPermitido.MASCULINO,
+                1,
+                false,
+                NivelLeitura.BASICO,
+                SecaoParte.TESOUROS_DA_PALAVRA_DE_DEUS,
+                null,
+                false,
+                ordem,
+                List.of(TipoParticipacao.RESPONSAVEL)
+        );
+    }
+
     private Pessoa criarPessoa(
             String nome,
             Privilegio privilegio
