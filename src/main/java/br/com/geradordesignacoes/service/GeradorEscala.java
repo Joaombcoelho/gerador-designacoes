@@ -290,15 +290,17 @@ public class GeradorEscala {
                         avaliadorPessoaService.avaliar(
                                 ajudante, parte, controleDesignacoes,
                                 TipoParticipacao.AJUDANTE);
-                long repeticoesResponsavel = controleDesignacoes.quantidadeVezesNoMes(
-                        responsavel, TipoParticipacao.RESPONSAVEL, mes);
-                long repeticoesAjudante = controleDesignacoes.quantidadeVezesNoMes(
-                        ajudante, TipoParticipacao.AJUDANTE, mes);
+                long participacoesResponsavel = controleDesignacoes
+                        .quantidadeParticipacoesDemonstracaoNoMes(responsavel, mes);
+                long participacoesAjudante = controleDesignacoes
+                        .quantidadeParticipacoesDemonstracaoNoMes(ajudante, mes);
                 long repeticoesDupla = controleDesignacoes.quantidadeVezesDuplaNoMes(
                         responsavel, ajudante, mes);
+                // A prioridade é global por pessoa: atuar como responsável
+                // e ajudante conta igualmente para a primeira rodada mensal.
                 int pontuacao = avaliacaoResponsavel.getTotal()
                         + avaliacaoAjudante.getTotal()
-                        - (int) (repeticoesResponsavel + repeticoesAjudante) * 10_000
+                        - (int) (participacoesResponsavel + participacoesAjudante) * 10_000
                         - (int) repeticoesDupla * 1_000;
                 MelhorDuplaDemonstracao candidata =
                         new MelhorDuplaDemonstracao(responsavel, ajudante, pontuacao);
