@@ -8,6 +8,7 @@ import br.com.geradordesignacoes.model.TipoParte;
 import br.com.geradordesignacoes.model.TipoParticipacao;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -253,6 +254,38 @@ public class ControleDesignacoes {
                 parte,
                 tipoParticipacao
         );
+    }
+
+    public long quantidadeVezesNoMes(
+            Pessoa pessoa,
+            TipoParticipacao tipoParticipacao,
+            YearMonth mes
+    ) {
+        if (pessoa == null || tipoParticipacao == null || mes == null) return 0;
+        return historico.participacoes().stream()
+                .filter(p -> p.pessoa().equals(pessoa))
+                .filter(p -> p.tipoParticipacao() == tipoParticipacao)
+                .filter(p -> YearMonth.from(p.data()).equals(mes))
+                .count();
+    }
+
+    public long quantidadeVezesDuplaNoMes(
+            Pessoa responsavel,
+            Pessoa ajudante,
+            YearMonth mes
+    ) {
+        if (responsavel == null || ajudante == null || mes == null) return 0;
+        List<ParticipacaoDesignacao> participacoes = historico.participacoes();
+        return participacoes.stream()
+                .filter(p -> p.pessoa().equals(responsavel))
+                .filter(p -> p.tipoParticipacao() == TipoParticipacao.RESPONSAVEL)
+                .filter(p -> YearMonth.from(p.data()).equals(mes))
+                .filter(p -> participacoes.stream().anyMatch(a ->
+                        a.data().equals(p.data())
+                                && a.pessoa().equals(ajudante)
+                                && a.parte().equals(p.parte())
+                                && a.tipoParticipacao() == TipoParticipacao.AJUDANTE))
+                .count();
     }
 
     public void definirPresidente(
