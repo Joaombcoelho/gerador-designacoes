@@ -269,6 +269,25 @@ public class ControleDesignacoes {
                 .count();
     }
 
+    /**
+     * Conta todas as designações de demonstração da pessoa no mês,
+     * sem separar responsável e ajudante nem distinguir as salas.
+     * A segunda participação só deve ocorrer após a primeira rodada
+     * de pessoas elegíveis e disponíveis.
+     */
+    public long quantidadeParticipacoesDemonstracaoNoMes(
+            Pessoa pessoa,
+            YearMonth mes
+    ) {
+        if (pessoa == null || mes == null) return 0;
+        return historico.participacoes().stream()
+                .filter(p -> p.pessoa().equals(pessoa))
+                .filter(p -> p.tipoParticipacao() == TipoParticipacao.RESPONSAVEL
+                        || p.tipoParticipacao() == TipoParticipacao.AJUDANTE)
+                .filter(p -> YearMonth.from(p.data()).equals(mes))
+                .count();
+    }
+
     public long quantidadeVezesDuplaNoMes(
             Pessoa responsavel,
             Pessoa ajudante,
