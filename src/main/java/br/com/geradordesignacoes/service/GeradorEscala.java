@@ -4,6 +4,8 @@ import br.com.geradordesignacoes.dao.PessoaDAO;
 import br.com.geradordesignacoes.model.*;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.Comparator;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -175,7 +177,7 @@ public class GeradorEscala {
     }
 
     private boolean designarDemonstracao(LocalDate data, Parte parte, List<Pessoa> pessoas, List<Designacao> designacoes, ControleDesignacoes controleDesignacoes) {
-        MelhorDuplaDemonstracao dupla = selecionarMelhorDuplaDemonstracao(parte, pessoas, controleDesignacoes);
+        MelhorDuplaDemonstracao dupla = selecionarMelhorDuplaDemonstracao(data, parte, pessoas, controleDesignacoes);
         if (dupla == null) {
             return false;
         }
@@ -248,11 +250,16 @@ public class GeradorEscala {
         return dirigente != null || leitor != null;
     }
 
-    private MelhorDuplaDemonstracao selecionarMelhorDuplaDemonstracao(Parte parte, List<Pessoa> pessoas, ControleDesignacoes controleDesignacoes) {
+    private MelhorDuplaDemonstracao selecionarMelhorDuplaDemonstracao(LocalDate data, Parte parte, List<Pessoa> pessoas, ControleDesignacoes controleDesignacoes) {
         List<Pessoa> pessoasJaDesignadas = controleDesignacoes.getPessoasDesignadas();
+        YearMonth mes = YearMonth.from(data);
+        List<Pessoa> pessoasOrdenadas = new ArrayList<>(pessoas);
+        pessoasOrdenadas.sort(Comparator.comparingInt(p ->
+                java.util.Objects.hash(p.getId(), p.getNome(), mes.getYear(), mes.getMonthValue())));
         MelhorDuplaDemonstracao melhor = null;
-        for (Pessoa responsavel : pessoas) {
-            for (Pessoa ajudante : pessoas) {
+        int melhorPontuacao = Integer.MIN_VALUE;
+        for (Pessoa responsavel : pessoasOrdenadas) {
+            for (Pessoa ajudante : pessoasOrdenadas) {
                 if (responsavel.equals(ajudante)) {
                     continue;
                 }
@@ -275,11 +282,29 @@ public class GeradorEscala {
                 if (!regrasService.podeFormarDemonstracao(parte, responsavel, ajudante, pessoasJaDesignadas)) {
                     continue;
                 }
-                ResultadoAvaliacaoPessoa avaliacaoResponsavel = avaliadorPessoaService.avaliar(responsavel, parte, controleDesignacoes);
-                ResultadoAvaliacaoPessoa avaliacaoAjudante = avaliadorPessoaService.avaliar(ajudante, parte, controleDesignacoes);
-                MelhorDuplaDemonstracao candidata = new MelhorDuplaDemonstracao(responsavel, ajudante, avaliacaoResponsavel.getTotal() + avaliacaoAjudante.getTotal());
-                if (melhor == null || candidata.pontuacaoTotal() > melhor.pontuacaoTotal()) {
+                ResultadoAvaliacaoPessoa avaliacaoResponsavel =
+                        avaliadorPessoaService.avaliar(
+                                responsavel, parte, controleDesignacoes,
+                                TipoParticipacao.RESPONSAVEL);
+                ResultadoAvaliacaoPessoa avaliacaoAjudante =
+                        avaliadorPessoaService.avaliar(
+                                ajudante, parte, controleDesignacoes,
+                                TipoParticipacao.AJUDANTE);
+                long repeticoesResponsavel = controleDesignacoes.quantidadeVezesNoMes(
+                        responsavel, TipoParticipacao.RESPONSAVEL, mes);
+                long repeticoesAjudante = controleDesignacoes.quantidadeVezesNoMes(
+                        ajudante, TipoParticipacao.AJUDANTE, mes);
+                long repeticoesDupla = controleDesignacoes.quantidadeVezesDuplaNoMes(
+                        responsavel, ajudante, mes);
+                int pontuacao = avaliacaoResponsavel.getTotal()
+                        + avaliacaoAjudante.getTotal()
+                        - (int) (repeticoesResponsavel + repeticoesAjudante) * 10_000
+                        - (int) repeticoesDupla * 1_000;
+                MelhorDuplaDemonstracao candidata =
+                        new MelhorDuplaDemonstracao(responsavel, ajudante, pontuacao);
+                if (melhor == null || pontuacao > melhorPontuacao) {
                     melhor = candidata;
+                    melhorPontuacao = pontuacao;
                 }
             }
         }
