@@ -127,7 +127,8 @@ public class CoordenadorGeracaoSalasService {
                         pessoas,
                         resultadoPrincipal.escala().getDesignacoes(),
                         configuracao.salaBHabilitada(),
-                        configuracao.salaCHabilitada()
+                        configuracao.salaCHabilitada(),
+                        historicoSemData
                 );
 
         List<ParticipacaoDesignacao> participacoes =
