@@ -8,6 +8,7 @@ import br.com.geradordesignacoes.model.TipoParte;
 import br.com.geradordesignacoes.model.TipoParticipacao;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -253,6 +254,29 @@ public class ControleDesignacoes {
                 parte,
                 tipoParticipacao
         );
+    }
+
+    /**
+     * Conta o uso mensal de um papel nas demonstrações da Sala Principal.
+     * O ciclo é independente para RESPONSAVEL e AJUDANTE e não mistura
+     * participações de outras modalidades, como o leitor do estudo bíblico.
+     */
+    public long quantidadeVezesNoPapelNoMes(
+            Pessoa pessoa,
+            TipoParticipacao tipoParticipacao,
+            YearMonth mes
+    ) {
+        if (pessoa == null || tipoParticipacao == null || mes == null) {
+            return 0;
+        }
+
+        return historico.participacoes().stream()
+                .filter(participacao -> participacao.pessoa().equals(pessoa))
+                .filter(participacao -> participacao.tipoParticipacao() == tipoParticipacao)
+                .filter(participacao -> participacao.sala() == br.com.geradordesignacoes.model.SalaDesignacao.PRINCIPAL)
+                .filter(participacao -> participacao.parte().getTipo() == TipoParte.DEMONSTRACAO)
+                .filter(participacao -> YearMonth.from(participacao.data()).equals(mes))
+                .count();
     }
 
     public void definirPresidente(

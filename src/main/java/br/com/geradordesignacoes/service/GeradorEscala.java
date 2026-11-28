@@ -4,6 +4,7 @@ import br.com.geradordesignacoes.dao.PessoaDAO;
 import br.com.geradordesignacoes.model.*;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -175,7 +176,7 @@ public class GeradorEscala {
     }
 
     private boolean designarDemonstracao(LocalDate data, Parte parte, List<Pessoa> pessoas, List<Designacao> designacoes, ControleDesignacoes controleDesignacoes) {
-        MelhorDuplaDemonstracao dupla = selecionarMelhorDuplaDemonstracao(parte, pessoas, controleDesignacoes);
+        MelhorDuplaDemonstracao dupla = selecionarMelhorDuplaDemonstracao(data, parte, pessoas, controleDesignacoes);
         if (dupla == null) {
             return false;
         }
@@ -248,42 +249,90 @@ public class GeradorEscala {
         return dirigente != null || leitor != null;
     }
 
-    private MelhorDuplaDemonstracao selecionarMelhorDuplaDemonstracao(Parte parte, List<Pessoa> pessoas, ControleDesignacoes controleDesignacoes) {
+    private MelhorDuplaDemonstracao selecionarMelhorDuplaDemonstracao(
+            LocalDate data,
+            Parte parte,
+            List<Pessoa> pessoas,
+            ControleDesignacoes controleDesignacoes
+    ) {
         List<Pessoa> pessoasJaDesignadas = controleDesignacoes.getPessoasDesignadas();
-        MelhorDuplaDemonstracao melhor = null;
+        YearMonth mes = YearMonth.from(data);
+        List<MelhorDuplaDemonstracao> candidatas = new ArrayList<>();
+
         for (Pessoa responsavel : pessoas) {
             for (Pessoa ajudante : pessoas) {
-                if (responsavel.equals(ajudante)) {
-                    continue;
-                }
-
-                /*
-                 * Regra do Presidente:
-                 *
-                 * O Presidente pode acumular somente
-                 * com a Oração Final.
-                 *
-                 * A demonstração possui duas participações
-                 * (responsável e ajudante), portanto o
-                 * Presidente não pode participar dela.
-                 */
-                if (controleDesignacoes.ehPresidente(responsavel)
+                if (responsavel.equals(ajudante)
+                        || controleDesignacoes.ehPresidente(responsavel)
                         || controleDesignacoes.ehPresidente(ajudante)) {
                     continue;
                 }
 
-                if (!regrasService.podeFormarDemonstracao(parte, responsavel, ajudante, pessoasJaDesignadas)) {
+                if (!regrasService.podeFormarDemonstracao(
+                        parte, responsavel, ajudante, pessoasJaDesignadas
+                )) {
                     continue;
                 }
-                ResultadoAvaliacaoPessoa avaliacaoResponsavel = avaliadorPessoaService.avaliar(responsavel, parte, controleDesignacoes);
-                ResultadoAvaliacaoPessoa avaliacaoAjudante = avaliadorPessoaService.avaliar(ajudante, parte, controleDesignacoes);
-                MelhorDuplaDemonstracao candidata = new MelhorDuplaDemonstracao(responsavel, ajudante, avaliacaoResponsavel.getTotal() + avaliacaoAjudante.getTotal());
-                if (melhor == null || candidata.pontuacaoTotal() > melhor.pontuacaoTotal()) {
-                    melhor = candidata;
-                }
+
+                long usosResponsavel = controleDesignacoes.quantidadeVezesNoPapelNoMes(
+                        responsavel, TipoParticipacao.RESPONSAVEL, mes
+                );
+                long usosAjudante = controleDesignacoes.quantidadeVezesNoPapelNoMes(
+                        ajudante, TipoParticipacao.AJUDANTE, mes
+                );
+
+                ResultadoAvaliacaoPessoa avaliacaoResponsavel =
+                        avaliadorPessoaService.avaliar(
+                                responsavel, parte, controleDesignacoes,
+                                TipoParticipacao.RESPONSAVEL
+                        );
+                ResultadoAvaliacaoPessoa avaliacaoAjudante =
+                        avaliadorPessoaService.avaliar(
+                                ajudante, parte, controleDesignacoes,
+                                TipoParticipacao.AJUDANTE
+                        );
+
+                candidatas.add(new MelhorDuplaDemonstracao(
+                        responsavel,
+                        ajudante,
+                        Math.max(usosResponsavel, usosAjudante),
+                        usosResponsavel + usosAjudante,
+                        avaliacaoResponsavel.getTotal() + avaliacaoAjudante.getTotal()
+                ));
             }
         }
-        return melhor;
+
+        if (candidatas.isEmpty()) {
+            return null;
+        }
+
+        /*
+         * A prioridade é esgotar o ciclo de cada papel antes de repetir:
+         * primeiro minimiza o maior uso mensal entre os dois participantes,
+         * depois a soma dos usos. A pontuação histórica só desempata candidatos
+         * que estão no mesmo nível do rodízio.
+         */
+        java.util.Comparator<MelhorDuplaDemonstracao> prioridade =
+                java.util.Comparator
+                        .comparingLong(MelhorDuplaDemonstracao::maiorUsoMensal)
+                        .thenComparingLong(MelhorDuplaDemonstracao::somaUsoMensal)
+                        .thenComparing(
+                                java.util.Comparator.comparingInt(
+                                        MelhorDuplaDemonstracao::pontuacaoTotal
+                                ).reversed()
+                        );
+
+        MelhorDuplaDemonstracao melhor = candidatas.stream()
+                .min(prioridade)
+                .orElseThrow();
+
+        List<MelhorDuplaDemonstracao> empatadas = candidatas.stream()
+                .filter(candidata -> prioridade.compare(candidata, melhor) == 0)
+                .toList();
+
+        // Evita favorecer sistematicamente quem aparece primeiro no cadastro.
+        return empatadas.get(
+                java.util.concurrent.ThreadLocalRandom.current().nextInt(empatadas.size())
+        );
     }
 
     private TipoParticipacao encontrarParticipacao(Parte parte, TipoParticipacao esperada) {
@@ -294,7 +343,7 @@ public class GeradorEscala {
         return parte.getParticipacoesNecessarias().stream().findFirst().orElseThrow(() -> new IllegalStateException("Parte sem participação definida: " + parte.getNome()));
     }
 
-    private record MelhorDuplaDemonstracao(Pessoa responsavel, Pessoa ajudante, int pontuacaoTotal) {
+    private record MelhorDuplaDemonstracao(Pessoa responsavel, Pessoa ajudante, long maiorUsoMensal, long somaUsoMensal, int pontuacaoTotal) {
     }
 
     private void salvarHistorico(List<ParticipacaoDesignacao> participacoes) {
