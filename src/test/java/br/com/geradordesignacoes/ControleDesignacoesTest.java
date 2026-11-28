@@ -255,6 +255,60 @@ public class ControleDesignacoesTest {
         );
     }
 
+    @Test
+    void deveContarPapelNoMesIndependentementeDaParte() {
+        Pessoa pessoa = criarPessoa();
+        Parte primeiraParte = criarParte();
+        Parte segundaParte = new Parte(
+                "Demonstração 2", TipoParte.DEMONSTRACAO,
+                Privilegio.SERVO_MINISTERIAL, true, SexoPermitido.MASCULINO,
+                2, false, List.of(TipoParticipacao.RESPONSAVEL, TipoParticipacao.AJUDANTE));
+        HistoricoDesignacoes historico = new HistoricoDesignacoes(List.of(
+                new ParticipacaoDesignacao(LocalDate.of(2026, 11, 3), pessoa,
+                        primeiraParte, TipoParticipacao.RESPONSAVEL),
+                new ParticipacaoDesignacao(LocalDate.of(2026, 11, 10), pessoa,
+                        segundaParte, TipoParticipacao.RESPONSAVEL),
+                new ParticipacaoDesignacao(LocalDate.of(2026, 10, 27), pessoa,
+                        primeiraParte, TipoParticipacao.RESPONSAVEL),
+                new ParticipacaoDesignacao(LocalDate.of(2026, 11, 17), pessoa,
+                        primeiraParte, TipoParticipacao.AJUDANTE)));
+        ControleDesignacoes controle = new ControleDesignacoes(historico);
+
+        assertEquals(2, controle.quantidadeVezesNoMes(
+                pessoa, TipoParticipacao.RESPONSAVEL, java.time.YearMonth.of(2026, 11)));
+        assertEquals(1, controle.quantidadeVezesNoMes(
+                pessoa, TipoParticipacao.AJUDANTE, java.time.YearMonth.of(2026, 11)));
+        assertEquals(0, controle.quantidadeVezesNoMes(
+                pessoa, TipoParticipacao.RESPONSAVEL, java.time.YearMonth.of(2026, 12)));
+    }
+
+    @Test
+    void deveContarRepeticaoDaMesmaDuplaNoMes() {
+        Pessoa responsavel = criarPessoa();
+        Pessoa ajudante = new Pessoa(
+                "Ajudante Teste", Sexo.MASCULINO, true, true, true,
+                true, false, Privilegio.PUBLICADOR);
+        Parte parte = new Parte(
+                "Demonstração", TipoParte.DEMONSTRACAO,
+                Privilegio.SERVO_MINISTERIAL, true, SexoPermitido.MASCULINO,
+                2, false, List.of(TipoParticipacao.RESPONSAVEL, TipoParticipacao.AJUDANTE));
+        HistoricoDesignacoes historico = new HistoricoDesignacoes(List.of(
+                new ParticipacaoDesignacao(LocalDate.of(2026, 11, 3), responsavel,
+                        parte, TipoParticipacao.RESPONSAVEL),
+                new ParticipacaoDesignacao(LocalDate.of(2026, 11, 3), ajudante,
+                        parte, TipoParticipacao.AJUDANTE),
+                new ParticipacaoDesignacao(LocalDate.of(2026, 11, 10), responsavel,
+                        parte, TipoParticipacao.RESPONSAVEL),
+                new ParticipacaoDesignacao(LocalDate.of(2026, 11, 10), ajudante,
+                        parte, TipoParticipacao.AJUDANTE)));
+        ControleDesignacoes controle = new ControleDesignacoes(historico);
+
+        assertEquals(2, controle.quantidadeVezesDuplaNoMes(
+                responsavel, ajudante, java.time.YearMonth.of(2026, 11)));
+        assertEquals(0, controle.quantidadeVezesDuplaNoMes(
+                ajudante, responsavel, java.time.YearMonth.of(2026, 11)));
+    }
+
     private Pessoa criarPessoa() {
 
         return new Pessoa(
