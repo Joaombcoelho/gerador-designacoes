@@ -340,8 +340,10 @@ public class GeradorSalasAuxiliaresService {
                 && participacao != TipoParticipacao.AJUDANTE) {
             return 0;
         }
-        return controle.quantidadeVezesNoMes(
-                pessoa, participacao, java.time.YearMonth.from(data));
+        // Responsável e ajudante compartilham a mesma rodada mensal,
+        // considerando também as participações das outras salas.
+        return controle.quantidadeParticipacoesDemonstracaoNoMes(
+                pessoa, java.time.YearMonth.from(data));
     }
 
     private void registrarDesignacoesPrincipais(
