@@ -11,7 +11,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -124,6 +126,55 @@ class CoordenadorGeracaoSalasMensalIntegracaoTest
                                     p.sala() == SalaDesignacao.C),
                     "Histórico sem Sala C em " + data
             );
+        }
+    }
+
+    @Test
+    void deveCompletarRodizioMensalDeResponsaveisEAjudantesNasTresSalas() {
+        configuracaoDAO.salvar(new ConfiguracaoSalas(true, true));
+        CoordenadorGeracaoSalasService coordenador = criarCoordenador();
+
+        for (LocalDate data : datas) {
+            ResultadoGeracaoSalasCoordenadas resultado =
+                    coordenador.gerar(data, partes, pessoas);
+            assertFalse(resultado.possuiErros(),
+                    "Pendências em " + data + ": " + resultado.erros());
+        }
+
+        List<ParticipacaoDesignacao> demonstracoes = historicoDAO.listarTodas().stream()
+                .filter(p -> p.parte().getTipo() == TipoParte.DEMONSTRACAO)
+                .filter(p -> YearMonth.from(p.data()).equals(YearMonth.of(2026, 7)))
+                .toList();
+
+        for (TipoParticipacao papel : List.of(
+                TipoParticipacao.RESPONSAVEL, TipoParticipacao.AJUDANTE)) {
+            Map<Pessoa, Long> quantidadePorPessoa = demonstracoes.stream()
+                    .filter(p -> p.tipoParticipacao() == papel)
+                    .collect(Collectors.groupingBy(
+                            ParticipacaoDesignacao::pessoa, Collectors.counting()));
+
+            assertTrue(quantidadePorPessoa.values().stream().allMatch(q -> q <= 1),
+                    "Uma pessoa recebeu mais de uma participação como " + papel
+                            + " antes de a lista mensal ser percorrida: "
+                            + quantidadePorPessoa);
+        }
+
+        Set<String> duplas = new HashSet<>();
+        for (ParticipacaoDesignacao responsavel : demonstracoes) {
+            if (responsavel.tipoParticipacao() != TipoParticipacao.RESPONSAVEL) {
+                continue;
+            }
+            ParticipacaoDesignacao ajudante = demonstracoes.stream()
+                    .filter(p -> p.tipoParticipacao() == TipoParticipacao.AJUDANTE)
+                    .filter(p -> p.data().equals(responsavel.data()))
+                    .filter(p -> p.sala() == responsavel.sala())
+                    .filter(p -> p.parte().equals(responsavel.parte()))
+                    .findFirst()
+                    .orElseThrow();
+            String chaveDupla = responsavel.pessoa().getNome()
+                    + " -> " + ajudante.pessoa().getNome();
+            assertTrue(duplas.add(chaveDupla),
+                    "A mesma dupla foi repetida no mês: " + chaveDupla);
         }
     }
 
@@ -272,6 +323,22 @@ class CoordenadorGeracaoSalasMensalIntegracaoTest
                 )
         );
 
-        return List.of(leitura);
+        Parte demonstracao = parteDAO.salvar(
+                new Parte(
+                        "Demonstração",
+                        TipoParte.DEMONSTRACAO,
+                        Privilegio.PUBLICADOR,
+                        true,
+                        SexoPermitido.MASCULINO,
+                        2,
+                        false,
+                        List.of(
+                                TipoParticipacao.RESPONSAVEL,
+                                TipoParticipacao.AJUDANTE
+                        )
+                )
+        );
+
+        return List.of(leitura, demonstracao);
     }
 }
