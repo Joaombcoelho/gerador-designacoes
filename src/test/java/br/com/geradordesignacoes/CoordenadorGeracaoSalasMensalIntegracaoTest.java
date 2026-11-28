@@ -173,6 +173,15 @@ class CoordenadorGeracaoSalasMensalIntegracaoTest
                 "Cada pessoa deve receber uma ou duas participações no mês, somando "
                         + "responsável e ajudante: " + quantidadeGlobalPorPessoa);
 
+        long quantidadeResponsaveis = demonstracoes.stream()
+                .filter(p -> p.tipoParticipacao() == TipoParticipacao.RESPONSAVEL)
+                .count();
+        long quantidadeAjudantes = demonstracoes.stream()
+                .filter(p -> p.tipoParticipacao() == TipoParticipacao.AJUDANTE)
+                .count();
+        assertEquals(quantidadeResponsaveis, quantidadeAjudantes,
+                "A quantidade de responsáveis e ajudantes deve ser igual.");
+
         Set<String> duplas = new HashSet<>();
         for (ParticipacaoDesignacao responsavel : demonstracoes) {
             if (responsavel.tipoParticipacao() != TipoParticipacao.RESPONSAVEL) {
