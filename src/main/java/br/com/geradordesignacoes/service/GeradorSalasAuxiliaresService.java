@@ -236,9 +236,26 @@ public class GeradorSalasAuxiliaresService {
             );
 
             if (dupla == null) {
+                List<Pessoa> responsaveisDisponiveis = filtrarCandidatos(
+                        pessoas, parte, sala, TipoParticipacao.RESPONSAVEL
+                ).stream().filter(p -> !bloqueadas.contains(p)).toList();
+                List<Pessoa> ajudantesDisponiveis = filtrarCandidatos(
+                        pessoas, parte, sala, TipoParticipacao.AJUDANTE
+                ).stream().filter(p -> !bloqueadas.contains(p)).toList();
+
+                String papelIndisponivel;
+                if (responsaveisDisponiveis.isEmpty()) {
+                    papelIndisponivel = "responsável";
+                } else if (ajudantesDisponiveis.isEmpty()) {
+                    papelIndisponivel = "ajudante";
+                } else {
+                    papelIndisponivel = "dupla";
+                }
+
                 erros.add(
-                        "Não foi possível formar uma dupla para a parte '"
-                                + parte.getNome() + "' na Sala " + sala + "."
+                        "Não foi possível designar um " + papelIndisponivel
+                                + " para a parte '" + parte.getNome()
+                                + "' na Sala " + sala + "."
                 );
                 return;
             }
