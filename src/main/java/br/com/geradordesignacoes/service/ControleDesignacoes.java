@@ -335,6 +335,7 @@ public class ControleDesignacoes {
                         a.data().equals(p.data())
                                 && a.pessoa().equals(ajudante)
                                 && a.parte().equals(p.parte())
+                                && a.sala() == p.sala()
                                 && a.tipoParticipacao() == TipoParticipacao.AJUDANTE))
                 .count();
     }

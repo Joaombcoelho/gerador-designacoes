@@ -231,44 +231,135 @@ public class GeradorSalasAuxiliaresService {
         }
 
         if (parte.getTipo() == TipoParte.DEMONSTRACAO) {
-            Pessoa responsavel = selecionarCandidato(
-                    pessoas, bloqueadas, parte, sala,
-                    TipoParticipacao.RESPONSAVEL, cursores, data, controleRodizio
+            DuplaDemonstracao dupla = selecionarDuplaDemonstracao(
+                    pessoas, bloqueadas, parte, sala, cursores, data, controleRodizio
             );
 
-            if (responsavel == null) {
+            if (dupla == null) {
+                List<Pessoa> responsaveisDisponiveis = filtrarCandidatos(
+                        pessoas, parte, sala, TipoParticipacao.RESPONSAVEL
+                ).stream().filter(p -> !bloqueadas.contains(p)).toList();
+                List<Pessoa> ajudantesDisponiveis = filtrarCandidatos(
+                        pessoas, parte, sala, TipoParticipacao.AJUDANTE
+                ).stream().filter(p -> !bloqueadas.contains(p)).toList();
+
+                boolean existeAjudanteDiferente = responsaveisDisponiveis.stream()
+                        .anyMatch(responsavel -> ajudantesDisponiveis.stream()
+                                .anyMatch(ajudante -> !responsavel.equals(ajudante)));
+
+                String mensagemErro;
+                if (responsaveisDisponiveis.isEmpty()) {
+                    mensagemErro = "Não foi possível designar um responsável";
+                } else if (!existeAjudanteDiferente) {
+                    mensagemErro = "Não foi possível designar um ajudante";
+                } else {
+                    mensagemErro = "Não foi possível formar uma dupla";
+                }
+
                 erros.add(
-                        "Não foi possível designar um responsável para a parte '"
-                                + parte.getNome() + "' na Sala " + sala + "."
-                );
-                return;
-            }
-
-            bloqueadas.add(responsavel);
-
-            Pessoa ajudante = selecionarCandidato(
-                    pessoas, bloqueadas, parte, sala,
-                    TipoParticipacao.AJUDANTE, cursores, data, controleRodizio
-            );
-
-            if (ajudante == null) {
-                erros.add(
-                        "Não foi possível designar um ajudante para a parte '"
-                                + parte.getNome() + "' na Sala " + sala + "."
+                        mensagemErro + " para a parte '" + parte.getNome()
+                                + "' na Sala " + sala + "."
                 );
                 return;
             }
 
             geradas.add(
                     new Designacao(
-                            data, parte, responsavel, ajudante, salaDesignacao
+                            data, parte, dupla.responsavel(), dupla.ajudante(), salaDesignacao
                     )
             );
             controleRodizio.registrarParticipacao(new ParticipacaoDesignacao(
-                    data, responsavel, parte, TipoParticipacao.RESPONSAVEL, salaDesignacao));
+                    data, dupla.responsavel(), parte, TipoParticipacao.RESPONSAVEL, salaDesignacao));
             controleRodizio.registrarParticipacao(new ParticipacaoDesignacao(
-                    data, ajudante, parte, TipoParticipacao.AJUDANTE, salaDesignacao));
+                    data, dupla.ajudante(), parte, TipoParticipacao.AJUDANTE, salaDesignacao));
         }
+    }
+
+    /**
+     * Seleciona responsável e ajudante em conjunto. A escolha conjunta é
+     * necessária para evitar repetir uma dupla que já atuou no mês em
+     * qualquer sala, sempre que existir outra combinação elegível.
+     */
+    private DuplaDemonstracao selecionarDuplaDemonstracao(
+            List<Pessoa> pessoas,
+            List<Pessoa> bloqueadas,
+            Parte parte,
+            SalaAuxiliar sala,
+            Map<TipoParticipacao, Integer> cursores,
+            LocalDate data,
+            ControleDesignacoes controle
+    ) {
+        List<Pessoa> responsaveis = filtrarCandidatos(
+                pessoas, parte, sala, TipoParticipacao.RESPONSAVEL);
+        List<Pessoa> ajudantes = filtrarCandidatos(
+                pessoas, parte, sala, TipoParticipacao.AJUDANTE);
+        java.time.YearMonth mes = java.time.YearMonth.from(data);
+
+        DuplaDemonstracao melhorSemRepeticao = null;
+        DuplaDemonstracao melhorComRepeticao = null;
+        long menorUsoSemRepeticao = Long.MAX_VALUE;
+        long menorUsoComRepeticao = Long.MAX_VALUE;
+        int inicioResponsavel = Math.floorMod(
+                cursores.getOrDefault(TipoParticipacao.RESPONSAVEL, 0),
+                Math.max(1, pessoas.size()));
+        int inicioAjudante = Math.floorMod(
+                cursores.getOrDefault(TipoParticipacao.AJUDANTE, 0),
+                Math.max(1, pessoas.size()));
+
+        for (int deslocamentoResponsavel = 0;
+             deslocamentoResponsavel < pessoas.size();
+             deslocamentoResponsavel++) {
+            Pessoa responsavel = pessoas.get(
+                    (inicioResponsavel + deslocamentoResponsavel) % pessoas.size());
+            if (responsavel == null || bloqueadas.contains(responsavel)
+                    || !responsaveis.contains(responsavel)) {
+                continue;
+            }
+
+            for (int deslocamentoAjudante = 0;
+                 deslocamentoAjudante < pessoas.size();
+                 deslocamentoAjudante++) {
+                Pessoa ajudante = pessoas.get(
+                        (inicioAjudante + deslocamentoAjudante) % pessoas.size());
+                if (ajudante == null || responsavel.equals(ajudante)
+                        || bloqueadas.contains(ajudante)
+                        || !ajudantes.contains(ajudante)) {
+                    continue;
+                }
+
+                long usoMensal = controle.quantidadeParticipacoesDemonstracaoNoMes(
+                        responsavel, mes)
+                        + controle.quantidadeParticipacoesDemonstracaoNoMes(ajudante, mes);
+                boolean repetida = controle.quantidadeVezesDuplaNoMes(
+                        responsavel, ajudante, mes) > 0;
+                DuplaDemonstracao candidata =
+                        new DuplaDemonstracao(responsavel, ajudante);
+
+                if (!repetida && usoMensal < menorUsoSemRepeticao) {
+                    melhorSemRepeticao = candidata;
+                    menorUsoSemRepeticao = usoMensal;
+                } else if (repetida && usoMensal < menorUsoComRepeticao) {
+                    melhorComRepeticao = candidata;
+                    menorUsoComRepeticao = usoMensal;
+                }
+            }
+        }
+
+        DuplaDemonstracao escolhida = melhorSemRepeticao != null
+                ? melhorSemRepeticao
+                : melhorComRepeticao;
+        if (escolhida == null) {
+            return null;
+        }
+
+        cursores.put(TipoParticipacao.RESPONSAVEL,
+                (pessoas.indexOf(escolhida.responsavel()) + 1) % pessoas.size());
+        cursores.put(TipoParticipacao.AJUDANTE,
+                (pessoas.indexOf(escolhida.ajudante()) + 1) % pessoas.size());
+        return escolhida;
+    }
+
+    private record DuplaDemonstracao(Pessoa responsavel, Pessoa ajudante) {
     }
 
     private Pessoa selecionarCandidato(
