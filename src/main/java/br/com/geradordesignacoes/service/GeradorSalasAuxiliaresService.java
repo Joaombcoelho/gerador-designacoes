@@ -243,18 +243,21 @@ public class GeradorSalasAuxiliaresService {
                         pessoas, parte, sala, TipoParticipacao.AJUDANTE
                 ).stream().filter(p -> !bloqueadas.contains(p)).toList();
 
-                String papelIndisponivel;
+                boolean existeAjudanteDiferente = responsaveisDisponiveis.stream()
+                        .anyMatch(responsavel -> ajudantesDisponiveis.stream()
+                                .anyMatch(ajudante -> !responsavel.equals(ajudante)));
+
+                String mensagemErro;
                 if (responsaveisDisponiveis.isEmpty()) {
-                    papelIndisponivel = "responsável";
-                } else if (ajudantesDisponiveis.isEmpty()) {
-                    papelIndisponivel = "ajudante";
+                    mensagemErro = "Não foi possível designar um responsável";
+                } else if (!existeAjudanteDiferente) {
+                    mensagemErro = "Não foi possível designar um ajudante";
                 } else {
-                    papelIndisponivel = "dupla";
+                    mensagemErro = "Não foi possível formar uma dupla";
                 }
 
                 erros.add(
-                        "Não foi possível designar um " + papelIndisponivel
-                                + " para a parte '" + parte.getNome()
+                        mensagemErro + " para a parte '" + parte.getNome()
                                 + "' na Sala " + sala + "."
                 );
                 return;
