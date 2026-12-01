@@ -2,6 +2,7 @@ package br.com.geradordesignacoes;
 
 import br.com.geradordesignacoes.dao.EscalaDAO;
 import br.com.geradordesignacoes.dao.ParteDAO;
+import br.com.geradordesignacoes.dao.ProgramacaoParteDAO;
 import br.com.geradordesignacoes.dao.PessoaDAO;
 import br.com.geradordesignacoes.model.Designacao;
 import br.com.geradordesignacoes.model.Escala;
@@ -140,6 +141,66 @@ class ExportadorS89ServiceTest extends BaseDAOTest {
                             .getAcroForm()
                             .getField("900_7_CheckBox")
                             .getValueAsString()
+            );
+        }
+    }
+
+    @Test
+    void deveExportarDiscursoDoMinisterioParaOS89() throws Exception {
+        LocalDate data = LocalDate.of(2027, 10, 13);
+        Parte discursoMinisterio = parteDAO.listarTodos()
+                .stream()
+                .filter(parte -> parte.getTipo() == TipoParte.DISCURSO
+                        && parte.getSecao()
+                        == br.com.geradordesignacoes.model.SecaoParte.MINISTERIO)
+                .findFirst()
+                .orElseThrow();
+        Pessoa pessoa = pessoaDAO.listarTodos()
+                .stream()
+                .findFirst()
+                .orElseThrow();
+
+        var programacao = new ProgramacaoSemanaService().obterOuCriar(data);
+        new ProgramacaoParteDAO().salvar(
+                programacao.id(),
+                new br.com.geradordesignacoes.model.ProgramacaoParte(
+                        null,
+                        discursoMinisterio,
+                        programacao.partes().stream()
+                                .mapToInt(br.com.geradordesignacoes.model.ProgramacaoParte::getOrdem)
+                                .max()
+                                .orElse(0) + 1,
+                        null,
+                        10
+                )
+        );
+        escalaDAO.salvar(new Escala(
+                data,
+                List.of(new Designacao(data, discursoMinisterio, pessoa, null))
+        ));
+
+        Path saida = Files.createTempDirectory("s89-discurso-ministerio");
+        List<Path> arquivos = new ExportadorS89Service(
+                escalaDAO,
+                new br.com.geradordesignacoes.dao.ProgramacaoSemanaDAO(),
+                Path.of("modelos", "S-89_T.pdf")
+        ).exportarSemana(data, saida);
+
+        assertEquals(1, arquivos.size());
+        assertTrue(arquivos.getFirst().getFileName().toString()
+                .startsWith("S89_Faca_Seu_Melhor"));
+
+        try (PDDocument documento =
+                     Loader.loadPDF(arquivos.getFirst().toFile())) {
+            assertEquals(
+                    pessoa.getNome(),
+                    documento.getDocumentCatalog().getAcroForm()
+                            .getField("900_1_Text_SanSerif").getValueAsString()
+            );
+            assertTrue(
+                    documento.getDocumentCatalog().getAcroForm()
+                            .getField("900_4_Text_SanSerif").getValueAsString()
+                            .contains("Discurso — Ministério")
             );
         }
     }
