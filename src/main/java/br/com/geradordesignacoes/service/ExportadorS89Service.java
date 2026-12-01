@@ -255,9 +255,12 @@ public class ExportadorS89Service {
     private boolean elegivel(Parte parte) {
         return parte.getTipo() == TipoParte.LEITURA
                 || (
-                parte.getTipo() == TipoParte.DEMONSTRACAO
-                        && parte.getSecao()
+                parte.getSecao()
                         == br.com.geradordesignacoes.model.SecaoParte.MINISTERIO
+                        && (
+                        parte.getTipo() == TipoParte.DEMONSTRACAO
+                                || parte.getTipo() == TipoParte.DISCURSO
+                )
         );
     }
 
