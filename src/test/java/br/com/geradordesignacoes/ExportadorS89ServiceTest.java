@@ -145,6 +145,53 @@ class ExportadorS89ServiceTest extends BaseDAOTest {
     }
 
     @Test
+    void deveExportarDiscursoDoMinisterioParaOS89() throws Exception {
+        LocalDate data = LocalDate.of(2027, 10, 13);
+        Parte discursoMinisterio = parteDAO.listarTodos()
+                .stream()
+                .filter(parte -> parte.getTipo() == TipoParte.DISCURSO
+                        && parte.getSecao()
+                        == br.com.geradordesignacoes.model.SecaoParte.MINISTERIO)
+                .findFirst()
+                .orElseThrow();
+        Pessoa pessoa = pessoaDAO.listarTodos()
+                .stream()
+                .findFirst()
+                .orElseThrow();
+
+        new ProgramacaoSemanaService().obterOuCriar(data);
+        escalaDAO.salvar(new Escala(
+                data,
+                List.of(new Designacao(data, discursoMinisterio, pessoa, null))
+        ));
+
+        Path saida = Files.createTempDirectory("s89-discurso-ministerio");
+        List<Path> arquivos = new ExportadorS89Service(
+                escalaDAO,
+                new br.com.geradordesignacoes.dao.ProgramacaoSemanaDAO(),
+                Path.of("modelos", "S-89_T.pdf")
+        ).exportarSemana(data, saida);
+
+        assertEquals(1, arquivos.size());
+        assertTrue(arquivos.getFirst().getFileName().toString()
+                .startsWith("S89_Faca_Seu_Melhor"));
+
+        try (PDDocument documento =
+                     Loader.loadPDF(arquivos.getFirst().toFile())) {
+            assertEquals(
+                    pessoa.getNome(),
+                    documento.getDocumentCatalog().getAcroForm()
+                            .getField("900_1_Text_SanSerif").getValueAsString()
+            );
+            assertTrue(
+                    documento.getDocumentCatalog().getAcroForm()
+                            .getField("900_4_Text_SanSerif").getValueAsString()
+                            .contains("Discurso — Ministério")
+            );
+        }
+    }
+
+    @Test
     void deveFalharQuandoNaoHouverEscalaSalva() throws Exception {
 
         Path saida = Files.createTempDirectory("s89-sem-escala");
