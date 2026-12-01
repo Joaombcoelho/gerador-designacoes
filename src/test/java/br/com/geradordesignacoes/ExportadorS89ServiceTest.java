@@ -2,6 +2,7 @@ package br.com.geradordesignacoes;
 
 import br.com.geradordesignacoes.dao.EscalaDAO;
 import br.com.geradordesignacoes.dao.ParteDAO;
+import br.com.geradordesignacoes.dao.ProgramacaoParteDAO;
 import br.com.geradordesignacoes.dao.PessoaDAO;
 import br.com.geradordesignacoes.model.Designacao;
 import br.com.geradordesignacoes.model.Escala;
@@ -159,7 +160,20 @@ class ExportadorS89ServiceTest extends BaseDAOTest {
                 .findFirst()
                 .orElseThrow();
 
-        new ProgramacaoSemanaService().obterOuCriar(data);
+        var programacao = new ProgramacaoSemanaService().obterOuCriar(data);
+        new ProgramacaoParteDAO().salvar(
+                programacao.id(),
+                new br.com.geradordesignacoes.model.ProgramacaoParte(
+                        null,
+                        discursoMinisterio,
+                        programacao.partes().stream()
+                                .mapToInt(br.com.geradordesignacoes.model.ProgramacaoParte::getOrdem)
+                                .max()
+                                .orElse(0) + 1,
+                        null,
+                        10
+                )
+        );
         escalaDAO.salvar(new Escala(
                 data,
                 List.of(new Designacao(data, discursoMinisterio, pessoa, null))
