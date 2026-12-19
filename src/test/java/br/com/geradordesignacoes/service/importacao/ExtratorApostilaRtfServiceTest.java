@@ -64,7 +64,7 @@ class ExtratorApostilaRtfServiceTest {
 
         var resultado = service.extrair(pastaTemporaria);
 
-        assertTrue(resultado.json().contains("\\\"subtitulo\\\": \\\"Cultivando interesse\\\""),
+        assertTrue(resultado.json().contains("\"subtitulo\": \"Cultivando interesse\""),
                 resultado.json());
     }
 
