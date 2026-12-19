@@ -269,7 +269,7 @@ public class RegrasServiceTest {
     void devePermitirServoReceberDesignacoesEmSecoesDiferentesNaReuniao() {
         Pessoa servo = new Pessoa(
                 "Servo", Sexo.MASCULINO, true,
-                true, true, true, false,
+                true, true, true, true,
                 Privilegio.SERVO_MINISTERIAL
         );
         Parte tesouros = parteComSecao(
@@ -313,7 +313,7 @@ public class RegrasServiceTest {
     void naoDevePermitirAnciaoReceberDuasPartesDaMesmaSecaoNaReuniao() {
         Pessoa anciao = new Pessoa(
                 "Ancião", Sexo.MASCULINO, true,
-                true, true, true, false,
+                true, true, true, true,
                 Privilegio.ANCIAO
         );
         Parte leitura = parteComSecao(
