@@ -1,6 +1,7 @@
 package br.com.geradordesignacoes.service.importacao;
 
 import br.com.geradordesignacoes.model.Parte;
+import br.com.geradordesignacoes.model.TipoParte;
 
 import java.util.List;
 import java.util.Objects;
@@ -15,9 +16,9 @@ public class RevisaoMapeamentoApostilaService {
      * Confirma a escolha feita pelo usuário para uma parte da apostila.
      *
      * A parte escolhida precisa pertencer à mesma seção. Quando o extrator
-     * identificou o tipo da parte, a escolha também precisa respeitar esse
-     * tipo. Quando o tipo não foi identificado, a seleção manual pode resolver
-     * a incerteza, desde que a seção seja compatível.
+     * identificou o tipo da parte e há opções desse tipo no catálogo, a escolha
+     * precisa respeitá-lo. Se não existir nenhuma opção desse tipo, a seleção
+     * manual pode resolver a incompatibilidade do catálogo dentro da mesma seção.
      */
     public MapeadorParteApostilaService.ResultadoMapeamento aplicarSelecaoManual(
             MapeadorParteApostilaService.ResultadoMapeamento mapeamento,
@@ -62,14 +63,14 @@ public class RevisaoMapeamentoApostilaService {
         );
     }
     private static boolean tipoCompativel(
-            br.com.geradordesignacoes.model.TipoParte inferido,
-            br.com.geradordesignacoes.model.TipoParte cadastrado
+            TipoParte inferido,
+            TipoParte cadastrado
     ) {
         if (inferido == cadastrado) return true;
-        return inferido == br.com.geradordesignacoes.model.TipoParte.DISCURSO
-                && (cadastrado == br.com.geradordesignacoes.model.TipoParte.PARTE_1
-                || cadastrado == br.com.geradordesignacoes.model.TipoParte.PARTE_2
-                || cadastrado == br.com.geradordesignacoes.model.TipoParte.PARTE_3);
+        return inferido == TipoParte.DISCURSO
+                && (cadastrado == TipoParte.PARTE_1
+                || cadastrado == TipoParte.PARTE_2
+                || cadastrado == TipoParte.PARTE_3);
     }
 
 }
