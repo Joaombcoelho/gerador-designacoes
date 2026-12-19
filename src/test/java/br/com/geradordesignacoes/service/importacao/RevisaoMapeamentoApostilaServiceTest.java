@@ -87,6 +87,26 @@ class RevisaoMapeamentoApostilaServiceTest {
         );
     }
 
+
+    @Test
+    void devePermitirEscolhaManualQuandoTipoInferidoNaoExisteNoCatalogo() {
+        Parte catalogada = parte(12, SecaoParte.MINISTERIO, TipoParte.DEMONSTRACAO);
+        var mapeamento = new MapeadorParteApostilaService.ResultadoMapeamento(
+                4, "Tema", 5, SecaoParte.MINISTERIO, TipoParte.CULTIVANDO_INTERESSE,
+                MapeadorParteApostilaService.SituacaoMapeamento.NAO_ENCONTRADO,
+                List.of(catalogada)
+        );
+
+        var resultado = service.aplicarSelecaoManual(mapeamento, catalogada);
+
+        assertEquals(TipoParte.DEMONSTRACAO, resultado.tipoInferido());
+        assertEquals(
+                MapeadorParteApostilaService.SituacaoMapeamento.CORRESPONDENCIA_UNICA,
+                resultado.situacao()
+        );
+        assertEquals(catalogada, resultado.candidatos().getFirst());
+    }
+
     private static Parte parte(Integer id, SecaoParte secao, TipoParte tipo) {
         return new Parte(
                 id,
