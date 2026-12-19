@@ -93,8 +93,13 @@ public class RegrasService {
 
         List<Pessoa> pessoasJaDesignadas =
                 controle.getPessoasDesignadas();
+        boolean jaDesignadaNaReuniao = pessoasJaDesignadas.contains(pessoa)
+                || (data != null && controle.getParticipacoes().stream()
+                .anyMatch(participacao ->
+                        participacao.pessoa().equals(pessoa)
+                                && participacao.data().equals(data)));
 
-        if (pessoasJaDesignadas.contains(pessoa)) {
+        if (jaDesignadaNaReuniao) {
 
             /*
              * O presidente nunca pode receber
