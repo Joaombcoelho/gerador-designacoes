@@ -5,6 +5,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.nio.file.Files;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -32,4 +33,39 @@ class ExtratorApostilaRtfServiceTest {
 
         assertThrows(IllegalArgumentException.class, () -> service.extrair(inexistente));
     }
+
+    @Test
+    void identificaCultivandoInteresseMesmoQuandoHaInstrucaoAntesDoSubtitulo() throws IOException {
+        String[] linhas = {
+                "1 a 7 de dezembro (Salmo 1)",
+                "Tesouros da Palavra de Deus",
+                "1. Tema um (5 min)",
+                "2. Tema dois (5 min)",
+                "3. Tema três (5 min)",
+                "Faça seu melhor no ministério",
+                "4. Faça revisitas (5 min)",
+                "Demonstração: considere uma situação prática.",
+                "Cultivando interesse.",
+                "5. Outra modalidade (5 min)",
+                "Iniciando conversas.",
+                "6. Mais uma modalidade (5 min)",
+                "Fazendo discípulos.",
+                "Nossa vida cristã",
+                "7. Tema sete (5 min)",
+                "Discurso.",
+                "8. Estudo bíblico (5 min)",
+                "Estudo bíblico.",
+                "Cântico 1",
+                "Cântico 2",
+                "Cântico 3"
+        };
+        String rtf = "{\\\\rtf1 " + String.join("\\\\par\n", linhas) + "}";
+        Files.writeString(pastaTemporaria.resolve("apostila-2026.rtf"), rtf);
+
+        var resultado = service.extrair(pastaTemporaria);
+
+        assertTrue(resultado.json().contains("\\\"subtitulo\\\": \\\"Cultivando interesse\\\""),
+                resultado.json());
+    }
+
 }
