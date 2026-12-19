@@ -59,7 +59,7 @@ class ExtratorApostilaRtfServiceTest {
                 "Cantico 2",
                 "Cantico 3"
         };
-        String rtf = "{\\\\rtf1 " + String.join("\\\\par\n", linhas) + "}";
+        String rtf = "{\\rtf1 " + String.join("\\par\n", linhas) + "}";
         Files.writeString(pastaTemporaria.resolve("apostila-2026.rtf"), rtf);
 
         var resultado = service.extrair(pastaTemporaria);
