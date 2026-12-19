@@ -26,28 +26,41 @@ public class MapeadorParteApostilaService {
         Objects.requireNonNull(catalogo, "O catálogo de partes é obrigatório.");
 
         TipoParte tipoInferido = inferirTipo(parteApostila);
-        List<Parte> candidatos = new ArrayList<>();
+        List<Parte> candidatosDaSecao = new ArrayList<>();
+        List<Parte> candidatosDoTipo = new ArrayList<>();
 
         for (Parte parte : catalogo) {
             if (parte == null || parte.getSecao() != parteApostila.secao()) {
                 continue;
             }
-            if (tipoInferido != null && !tipoCompativel(tipoInferido, parte.getTipo())) {
-                continue;
+            candidatosDaSecao.add(parte);
+            if (tipoInferido == null || tipoCompativel(tipoInferido, parte.getTipo())) {
+                candidatosDoTipo.add(parte);
             }
-            candidatos.add(parte);
         }
 
-        candidatos.sort(Comparator.comparingInt(Parte::getOrdem)
+        candidatosDaSecao.sort(Comparator.comparingInt(Parte::getOrdem)
                 .thenComparing(Parte::getNome, String.CASE_INSENSITIVE_ORDER));
+        candidatosDoTipo.sort(Comparator.comparingInt(Parte::getOrdem)
+                .thenComparing(Parte::getNome, String.CASE_INSENSITIVE_ORDER));
+
+        // Se o tipo inferido não existe no catálogo, mantém opções da mesma
+        // seção para permitir a associação manual, sem sugerir vínculo automático.
+        boolean tipoEncontradoNoCatalogo = tipoInferido == null
+                || !candidatosDoTipo.isEmpty();
+        List<Parte> candidatos = tipoEncontradoNoCatalogo
+                ? candidatosDoTipo
+                : candidatosDaSecao;
 
         SituacaoMapeamento situacao;
         if (tipoInferido == null) {
             situacao = SituacaoMapeamento.REQUER_CONFERENCIA;
-        } else if (candidatos.isEmpty()) {
+        } else if (!tipoEncontradoNoCatalogo) {
             situacao = SituacaoMapeamento.NAO_ENCONTRADO;
         } else if (candidatos.size() == 1) {
             situacao = SituacaoMapeamento.CORRESPONDENCIA_UNICA;
+        } else if (candidatos.isEmpty()) {
+            situacao = SituacaoMapeamento.NAO_ENCONTRADO;
         } else {
             situacao = SituacaoMapeamento.AMBIGUO;
         }
