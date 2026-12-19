@@ -38,8 +38,14 @@ public class RevisaoMapeamentoApostilaService {
             );
         }
 
+        boolean existeOpcaoDoTipoInferido = mapeamento.tipoInferido() != null
+                && mapeamento.candidatos().stream()
+                .anyMatch(candidato -> tipoCompativel(
+                        mapeamento.tipoInferido(), candidato.getTipo()));
+
         if (mapeamento.tipoInferido() != null
-                && selecionada.getTipo() != mapeamento.tipoInferido()) {
+                && !tipoCompativel(mapeamento.tipoInferido(), selecionada.getTipo())
+                && existeOpcaoDoTipoInferido) {
             throw new IllegalArgumentException(
                     "A parte selecionada não corresponde ao tipo identificado na apostila."
             );
@@ -55,4 +61,15 @@ public class RevisaoMapeamentoApostilaService {
                 List.of(selecionada)
         );
     }
+    private static boolean tipoCompativel(
+            br.com.geradordesignacoes.model.TipoParte inferido,
+            br.com.geradordesignacoes.model.TipoParte cadastrado
+    ) {
+        if (inferido == cadastrado) return true;
+        return inferido == br.com.geradordesignacoes.model.TipoParte.DISCURSO
+                && (cadastrado == br.com.geradordesignacoes.model.TipoParte.PARTE_1
+                || cadastrado == br.com.geradordesignacoes.model.TipoParte.PARTE_2
+                || cadastrado == br.com.geradordesignacoes.model.TipoParte.PARTE_3);
+    }
+
 }
