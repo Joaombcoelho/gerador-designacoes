@@ -105,10 +105,15 @@ public class RegrasService {
             }
 
             /*
-             * Anciãos e servos ministeriais podem
-             * receber mais de uma designação.
+             * Anciãos e servos ministeriais podem acumular designações
+             * somente em seções diferentes da mesma reunião.
              */
             if (!podeReceberMaisDeUmaDesignacao(pessoa)) {
+                return false;
+            }
+
+            if (data != null && jaPossuiDesignacaoNaSecaoNaReuniao(
+                    pessoa, parte.getSecao(), data, controle)) {
                 return false;
             }
         }
@@ -227,6 +232,23 @@ public class RegrasService {
         return false;
     }
 
+
+    /**
+     * Impede que anciãos e servos ministeriais recebam duas partes
+     * da mesma seção na mesma reunião, independentemente da sala.
+     */
+    private boolean jaPossuiDesignacaoNaSecaoNaReuniao(
+            Pessoa pessoa,
+            SecaoParte secao,
+            LocalDate data,
+            ControleDesignacoes controle
+    ) {
+        return controle.getParticipacoes().stream()
+                .anyMatch(participacao ->
+                        participacao.pessoa().equals(pessoa)
+                                && participacao.data().equals(data)
+                                && participacao.parte().getSecao() == secao);
+    }
 
     /**
      * Verifica se o privilégio da pessoa permite
