@@ -266,11 +266,6 @@ public class RegrasServiceTest {
     }
 
     @Test
-    void naoDevePermitirAnciaoReceberDuasPartesDaMesmaSecaoNaReuniao() {
-        Pessoa anc iao = null;
-    }
-
-    @Test
     void devePermitirServoReceberDesignacoesEmSecoesDiferentesNaReuniao() {
         Pessoa servo = new Pessoa(
                 "Servo", Sexo.MASCULINO, true,
@@ -306,7 +301,7 @@ public class RegrasServiceTest {
     }
 
     @Test
-    void naoDevePermitirAnc iaoReceberDuasPartesDaMesmaSecaoNaReuniao() {
+    void naoDevePermitirAnciaoReceberDuasPartesDaMesmaSecaoNaReuniao() {
         Pessoa anciao = new Pessoa(
                 "Ancião", Sexo.MASCULINO, true,
                 true, true, true, false,
