@@ -273,8 +273,8 @@ public class RegrasServiceTest {
                 Privilegio.SERVO_MINISTERIAL
         );
         Parte tesouros = parteComSecao(
-                "Joias", TipoParte.JOIAS_ESPIRITUAIS,
-                SecaoParte.TESOUROS_DA_PALAVRA_DE_DEUS);
+                "Leitura", TipoParte.LEITURA,
+                SecaoParte.TESOUROS_DA_PALAVRA_DE_DEUS, TipoParticipacao.LEITOR);
         Parte vidaCrista = parteComSecao(
                 "Discurso", TipoParte.DISCURSO,
                 SecaoParte.NOSSA_VIDA_CRISTA);
@@ -282,7 +282,7 @@ public class RegrasServiceTest {
         br.com.geradordesignacoes.service.ControleDesignacoes controle =
                 new br.com.geradordesignacoes.service.ControleDesignacoes();
         controle.registrarParticipacao(new ParticipacaoDesignacao(
-                data, servo, tesouros, TipoParticipacao.ORADOR));
+                data, servo, tesouros, TipoParticipacao.LEITOR));
 
         assertTrue(regrasService.podeDesignar(servo, vidaCrista, controle, data));
     }
@@ -292,11 +292,20 @@ public class RegrasServiceTest {
             TipoParte tipo,
             SecaoParte secao
     ) {
+        return parteComSecao(nome, tipo, secao, TipoParticipacao.ORADOR);
+    }
+
+    private static Parte parteComSecao(
+            String nome,
+            TipoParte tipo,
+            SecaoParte secao,
+            TipoParticipacao participacao
+    ) {
         return new Parte(
                 nome, tipo, Privilegio.PUBLICADOR,
                 false, SexoPermitido.AMBOS, 1, false,
                 NivelLeitura.BASICO, secao, null, false, 1,
-                List.of(TipoParticipacao.ORADOR)
+                List.of(participacao)
         );
     }
 
@@ -307,19 +316,19 @@ public class RegrasServiceTest {
                 true, true, true, false,
                 Privilegio.ANCIAO
         );
+        Parte leitura = parteComSecao(
+                "Leitura", TipoParte.LEITURA,
+                SecaoParte.TESOUROS_DA_PALAVRA_DE_DEUS, TipoParticipacao.LEITOR);
         Parte joias = parteComSecao(
                 "Joias", TipoParte.JOIAS_ESPIRITUAIS,
-                SecaoParte.TESOUROS_DA_PALAVRA_DE_DEUS);
-        Parte discursoTesouros = parteComSecao(
-                "Discurso de Tesouros", TipoParte.DISCURSO_TESOUROS,
                 SecaoParte.TESOUROS_DA_PALAVRA_DE_DEUS);
         java.time.LocalDate data = java.time.LocalDate.of(2026, 12, 2);
         br.com.geradordesignacoes.service.ControleDesignacoes controle =
                 new br.com.geradordesignacoes.service.ControleDesignacoes();
         controle.registrarParticipacao(new ParticipacaoDesignacao(
-                data, anciao, joias, TipoParticipacao.ORADOR));
+                data, anciao, leitura, TipoParticipacao.LEITOR));
 
-        assertFalse(regrasService.podeDesignar(anciao, discursoTesouros, controle, data));
+        assertFalse(regrasService.podeDesignar(anciao, joias, controle, data));
     }
 
 
