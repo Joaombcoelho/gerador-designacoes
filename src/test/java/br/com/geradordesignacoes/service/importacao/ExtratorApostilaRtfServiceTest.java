@@ -42,7 +42,7 @@ class ExtratorApostilaRtfServiceTest {
                 "1. Tema um (5 min)",
                 "2. Tema dois (5 min)",
                 "3. Tema três (5 min)",
-                "Faça seu melhor no ministério",
+                "Fa\\'e7a seu melhor no minist\\'e9rio",
                 "4. Faça revisitas (5 min)",
                 "Demonstração: considere uma situação prática.",
                 "Cultivando interesse.",
@@ -50,14 +50,14 @@ class ExtratorApostilaRtfServiceTest {
                 "Iniciando conversas.",
                 "6. Mais uma modalidade (5 min)",
                 "Fazendo discípulos.",
-                "Nossa vida cristã",
+                "Nossa vida crist\\'e3",
                 "7. Tema sete (5 min)",
                 "Discurso.",
                 "8. Estudo bíblico (5 min)",
                 "Estudo bíblico.",
-                "Cântico 1",
-                "Cântico 2",
-                "Cântico 3"
+                "Cantico 1",
+                "Cantico 2",
+                "Cantico 3"
         };
         String rtf = "{\\\\rtf1 " + String.join("\\\\par\n", linhas) + "}";
         Files.writeString(pastaTemporaria.resolve("apostila-2026.rtf"), rtf);
