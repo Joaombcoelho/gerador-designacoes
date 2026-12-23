@@ -158,7 +158,7 @@ public class ExtratorApostilaRtfService {
         }
         while (pm.find()) {
             int number = Integer.parseInt(pm.group(1));
-            if (number < 1 || number > 8) continue;
+            if (number < 1) continue;
             Map<String, Object> part = new LinkedHashMap<>();
             part.put("numero", number);
             part.put("tema", pm.group(2).trim());
@@ -179,7 +179,7 @@ public class ExtratorApostilaRtfService {
             }
 
             String designacao = findNextLine(text, pm.end());
-            if (number >= 4 && number <= 6 && designacao != null) {
+            if (number >= 4 && designacao != null) {
                 // Preserva a instrução da designação para conferência, mesmo quando não há subtítulo conhecido.
                 part.put("descricao_designacao", primeiraFrase(designacao));
             }
@@ -190,8 +190,13 @@ public class ExtratorApostilaRtfService {
         parts.sort(Comparator.comparingInt(p -> (Integer)p.get("numero")));
         Set<Integer> seen = new HashSet<>();
         for (Map<String, Object> p : parts) if (!seen.add((Integer)p.get("numero"))) alerts.add(filename + ": parte " + p.get("numero") + " apareceu mais de uma vez; precisa conferência.");
-        for (int n=1;n<=8;n++) if (!seen.contains(n)) alerts.add(filename + ": parte " + n + " não identificada.");
-        if (parts.size() != 8) alerts.add(filename + ": foram identificadas " + parts.size() + " partes; esperado: 8.");
+        if (!seen.isEmpty()) {
+            int maiorNumero = Collections.max(seen);
+            for (int n = 1; n <= maiorNumero; n++) {
+                if (!seen.contains(n)) alerts.add(filename + ": parte " + n + " não identificada.");
+            }
+        }
+        if (parts.isEmpty()) alerts.add(filename + ": nenhuma parte numerada foi identificada.");
 
         List<Integer> songs = new ArrayList<>();
         Matcher sm = SONG.matcher(text); while (sm.find()) songs.add(Integer.parseInt(sm.group(1)));
