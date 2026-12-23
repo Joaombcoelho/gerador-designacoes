@@ -117,8 +117,8 @@ public class ImportacaoApostilaJsonService {
                     }
 
                     Integer numero = inteiroPositivo(parteNode.path("numero"));
-                    if (numero == null || numero > 8) {
-                        erros.add(contextoParte + ": número da parte inválido; esperado de 1 a 8.");
+                    if (numero == null) {
+                        erros.add(contextoParte + ": número da parte inválido; esperado um inteiro positivo.");
                         continue;
                     }
                     if (!numeros.add(numero)) {
@@ -147,7 +147,7 @@ public class ImportacaoApostilaJsonService {
                     String secaoTitulo = textoOpcional(parteNode.path("secao_titulo"));
                     String subtitulo = textoOpcional(parteNode.path("subtitulo"));
                     String descricao = textoOpcional(parteNode.path("descricao_designacao"));
-                    if (numero >= 4 && numero <= 6 && subtitulo == null && descricao == null) {
+                    if (secao == SecaoParte.MINISTERIO && subtitulo == null && descricao == null) {
                         avisos.add(contextoParte + ": tipo de designação não identificado automaticamente.");
                     }
 
@@ -156,13 +156,15 @@ public class ImportacaoApostilaJsonService {
                 }
             }
 
-            if (partes.size() != 8) {
-                erros.add(contexto + ": foram validadas " + partes.size()
-                        + " partes; são esperadas 8.");
+            if (partes.isEmpty()) {
+                erros.add(contexto + ": nenhuma parte numerada foi validada.");
             }
-            for (int numero = 1; numero <= 8; numero++) {
-                if (!numeros.contains(numero)) {
-                    erros.add(contexto + ": a parte " + numero + " não foi identificada.");
+            if (!numeros.isEmpty()) {
+                int maiorNumero = numeros.stream().mapToInt(Integer::intValue).max().orElse(0);
+                for (int numero = 1; numero <= maiorNumero; numero++) {
+                    if (!numeros.contains(numero)) {
+                        avisos.add(contexto + ": a parte " + numero + " não foi identificada.");
+                    }
                 }
             }
             partes.sort(java.util.Comparator.comparingInt(ParteApostila::numero));
