@@ -41,7 +41,7 @@ public class RevisaoMapeamentoApostilaService {
 
         boolean permiteDivergenciaManual = mapeamento.situacao()
                 == MapeadorParteApostilaService.SituacaoMapeamento.NAO_ENCONTRADO
-                && mapeamento.tipoInferido() == TipoParte.CULTIVANDO_INTERESSE;
+                && mapeamento.secao() == br.com.geradordesignacoes.model.SecaoParte.MINISTERIO;
 
         if (mapeamento.tipoInferido() != null
                 && !tipoCompativel(mapeamento.tipoInferido(), selecionada.getTipo())
