@@ -94,6 +94,27 @@ class MapeadorParteApostilaServiceTest {
         assertEquals(3, resultado.candidatos().size());
     }
 
+    @Test
+    void deveOferecerOpcoesManuaisParaModalidadesDoMinisterioSemTipoNoCatalogo() {
+        Parte modalidadeLegada = new Parte(
+                "Demonstração", TipoParte.DEMONSTRACAO, Privilegio.PUBLICADOR,
+                false, SexoPermitido.AMBOS, 1, false, NivelLeitura.BASICO,
+                SecaoParte.MINISTERIO, null, false, 10,
+                List.of(TipoParticipacao.RESPONSAVEL));
+
+        for (String subtitulo : List.of("Iniciando conversas", "Explicando suas crenças")) {
+            var resultado = service.mapear(parte(4, "Tema", SecaoParte.MINISTERIO,
+                    subtitulo, null), List.of(modalidadeLegada));
+
+            assertEquals(MapeadorParteApostilaService.SituacaoMapeamento.NAO_ENCONTRADO,
+                    resultado.situacao());
+            assertEquals(List.of(modalidadeLegada), resultado.candidatos());
+            assertEquals(subtitulo.equals("Iniciando conversas")
+                            ? TipoParte.INICIANDO_CONVERSAS : TipoParte.EXPLICANDO_SUAS_CRENCAS,
+                    resultado.tipoInferido());
+        }
+    }
+
     private static Parte parteCatalogo(String nome, TipoParte tipo, int ordem) {
         return new Parte(
                 nome, tipo, Privilegio.PUBLICADOR, false, SexoPermitido.AMBOS,
