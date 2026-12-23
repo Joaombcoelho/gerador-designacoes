@@ -95,15 +95,22 @@ public class RegrasService {
                 controle.getPessoasDesignadas();
         boolean jaDesignadaNaReuniao = pessoasJaDesignadas.contains(pessoa);
 
-        if (jaDesignadaNaReuniao) {
-
+        if (jaDesignadaNaReuniao && controle.ehPresidente(pessoa)) {
             /*
-             * O presidente nunca pode receber
-             * uma segunda designação.
+             * O presidente continua bloqueado para designações comuns.
+             * A única exceção é uma parte que exija explicitamente a
+             * participação PRESIDENTE, respeitando também os requisitos
+             * cadastrados para essa participação.
              */
-            if (controle.ehPresidente(pessoa)) {
-                return false;
-            }
+            return parte.necessitaParticipacao(PRESIDENTE)
+                    && podeExercerParticipacao(
+                            pessoa,
+                            parte,
+                            PRESIDENTE
+                    );
+        }
+
+        if (jaDesignadaNaReuniao) {
 
             /*
              * Anciãos e servos ministeriais podem acumular designações
