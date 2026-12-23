@@ -24,7 +24,7 @@ public class ExtratorApostilaRtfService {
     private static final Pattern PART = Pattern.compile("(?im)^\\s*(\\d{1,2})\\.\\s+(.+?)\\s*\\((\\d{1,2})\\s*min\\s*\\)\\s*$");
     private static final Pattern SONG = Pattern.compile("(?i)C[âa]ntico\\s+(\\d{1,3})");
     private static final Pattern SECTION = Pattern.compile("(?im)^\\s*(Tesouros da Palavra de Deus|Faça seu melhor no ministério|Nossa vida cristã)\\s*$");
-    private static final Pattern SUBTITLE_START = Pattern.compile("(?i)^(De casa em casa|De casa em casa\\.|De loja em loja|Testemunho público|Em lugares públicos|Revisita|Estudo bíblico|Discurso|Explicação|Discurso público|Fazendo discípulos)(?:\\.|\\s|$)");
+    private static final Pattern SUBTITLE_START = Pattern.compile("(?i)^(De casa em casa|De casa em casa\\.|De loja em loja|Testemunho público|Em lugares públicos|Revisita|Estudo bíblico|Discurso|Explicação|Discurso público|Iniciando conversas|Cultivando interesse|Fazendo discípulos|Explicando suas crenças|O que você diria)(?:\\.|\\s|$)");
     private static final Map<String, String> MONTHS = Map.ofEntries(
             Map.entry("janeiro", "01"), Map.entry("fevereiro", "02"), Map.entry("março", "03"),
             Map.entry("marco", "03"), Map.entry("abril", "04"), Map.entry("maio", "05"),
@@ -158,7 +158,7 @@ public class ExtratorApostilaRtfService {
         }
         while (pm.find()) {
             int number = Integer.parseInt(pm.group(1));
-            if (number < 1 || number > 8) continue;
+            if (number < 1) continue;
             Map<String, Object> part = new LinkedHashMap<>();
             part.put("numero", number);
             part.put("tema", pm.group(2).trim());
@@ -179,7 +179,7 @@ public class ExtratorApostilaRtfService {
             }
 
             String designacao = findNextLine(text, pm.end());
-            if (number >= 4 && number <= 6 && designacao != null) {
+            if (number >= 4 && designacao != null) {
                 // Preserva a instrução da designação para conferência, mesmo quando não há subtítulo conhecido.
                 part.put("descricao_designacao", primeiraFrase(designacao));
             }
@@ -190,8 +190,13 @@ public class ExtratorApostilaRtfService {
         parts.sort(Comparator.comparingInt(p -> (Integer)p.get("numero")));
         Set<Integer> seen = new HashSet<>();
         for (Map<String, Object> p : parts) if (!seen.add((Integer)p.get("numero"))) alerts.add(filename + ": parte " + p.get("numero") + " apareceu mais de uma vez; precisa conferência.");
-        for (int n=1;n<=8;n++) if (!seen.contains(n)) alerts.add(filename + ": parte " + n + " não identificada.");
-        if (parts.size() != 8) alerts.add(filename + ": foram identificadas " + parts.size() + " partes; esperado: 8.");
+        if (!seen.isEmpty()) {
+            int maiorNumero = Collections.max(seen);
+            for (int n = 1; n <= maiorNumero; n++) {
+                if (!seen.contains(n)) alerts.add(filename + ": parte " + n + " não identificada.");
+            }
+        }
+        if (parts.isEmpty()) alerts.add(filename + ": nenhuma parte numerada foi identificada.");
 
         List<Integer> songs = new ArrayList<>();
         Matcher sm = SONG.matcher(text); while (sm.find()) songs.add(Integer.parseInt(sm.group(1)));
@@ -236,12 +241,24 @@ public class ExtratorApostilaRtfService {
         return null;
     }
 
-    /** Procura um tipo de designação reconhecível na primeira linha após o cabeçalho. */
+    /**
+     * Procura um subtítulo reconhecível nas linhas seguintes ao cabeçalho.
+     * Algumas apostilas inserem uma instrução ou uma frase explicativa antes
+     * do nome da modalidade; a busca termina ao encontrar outra parte/seção.
+     */
     private static String findSubtitle(String text, int afterPart) {
-        String line = findNextLine(text, afterPart);
-        if (line == null) return null;
-        Matcher m = SUBTITLE_START.matcher(line);
-        return m.find() ? m.group(1).replaceAll("\\.$", "").trim() : null;
+        int limit = Math.min(text.length(), afterPart + 500);
+        String[] lines = text.substring(afterPart, limit).split("\\R");
+        for (String rawLine : lines) {
+            String line = rawLine.trim();
+            if (line.isEmpty()) continue;
+            if (PART.matcher(line).matches() || SECTION.matcher(line).matches()) return null;
+            Matcher matcher = SUBTITLE_START.matcher(line);
+            if (matcher.find()) {
+                return matcher.group(1).replaceAll("\\.$", "").trim();
+            }
+        }
+        return null;
     }
     private static String normalize(String s) { return Normalizer.normalize(s.trim().toLowerCase(Locale.ROOT), Normalizer.Form.NFD).replaceAll("\\p{M}+", ""); }
     private static String jsonEscape(String s) {

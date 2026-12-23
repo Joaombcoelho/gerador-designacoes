@@ -1,6 +1,7 @@
 package br.com.geradordesignacoes.service.importacao;
 
 import br.com.geradordesignacoes.model.Parte;
+import br.com.geradordesignacoes.model.TipoParte;
 
 import java.util.List;
 import java.util.Objects;
@@ -15,9 +16,9 @@ public class RevisaoMapeamentoApostilaService {
      * Confirma a escolha feita pelo usuário para uma parte da apostila.
      *
      * A parte escolhida precisa pertencer à mesma seção. Quando o extrator
-     * identificou o tipo da parte, a escolha também precisa respeitar esse
-     * tipo. Quando o tipo não foi identificado, a seleção manual pode resolver
-     * a incerteza, desde que a seção seja compatível.
+     * identificou o tipo da parte e há opções desse tipo no catálogo, a escolha
+     * precisa respeitá-lo. Se não existir nenhuma opção desse tipo, a seleção
+     * manual pode resolver a incompatibilidade do catálogo dentro da mesma seção.
      */
     public MapeadorParteApostilaService.ResultadoMapeamento aplicarSelecaoManual(
             MapeadorParteApostilaService.ResultadoMapeamento mapeamento,
@@ -38,8 +39,13 @@ public class RevisaoMapeamentoApostilaService {
             );
         }
 
+        boolean permiteDivergenciaManual = mapeamento.situacao()
+                == MapeadorParteApostilaService.SituacaoMapeamento.NAO_ENCONTRADO
+                && mapeamento.secao() == br.com.geradordesignacoes.model.SecaoParte.MINISTERIO;
+
         if (mapeamento.tipoInferido() != null
-                && selecionada.getTipo() != mapeamento.tipoInferido()) {
+                && !tipoCompativel(mapeamento.tipoInferido(), selecionada.getTipo())
+                && !permiteDivergenciaManual) {
             throw new IllegalArgumentException(
                     "A parte selecionada não corresponde ao tipo identificado na apostila."
             );
@@ -55,4 +61,15 @@ public class RevisaoMapeamentoApostilaService {
                 List.of(selecionada)
         );
     }
+    private static boolean tipoCompativel(
+            TipoParte inferido,
+            TipoParte cadastrado
+    ) {
+        if (inferido == cadastrado) return true;
+        return inferido == TipoParte.DISCURSO
+                && (cadastrado == TipoParte.PARTE_1
+                || cadastrado == TipoParte.PARTE_2
+                || cadastrado == TipoParte.PARTE_3);
+    }
+
 }
