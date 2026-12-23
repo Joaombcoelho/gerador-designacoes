@@ -24,7 +24,7 @@ class ImportacaoApostilaJsonServiceTest {
         assertEquals("2026-11-02", semana.dataInicio().toString());
         assertEquals("2026-11-08", semana.dataFim().toString());
         assertEquals(3, semana.canticos().quantidadePreenchida());
-        assertEquals(8, semana.partes().size());
+        assertEquals(10, semana.partes().size());
 
         var parte4 = semana.partes().get(3);
         assertEquals(4, parte4.numero());
@@ -71,7 +71,7 @@ class ImportacaoApostilaJsonServiceTest {
 
     private String jsonValido() {
         StringBuilder partes = new StringBuilder();
-        for (int numero = 1; numero <= 8; numero++) {
+        for (int numero = 1; numero <= 10; numero++) {
             if (!partes.isEmpty()) partes.append(",");
             String secao = numero <= 3 ? "tesouros" : numero <= 6 ? "ministerio" : "vida_crista";
             partes.append("""
