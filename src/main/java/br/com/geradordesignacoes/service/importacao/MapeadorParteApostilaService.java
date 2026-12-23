@@ -48,11 +48,11 @@ public class MapeadorParteApostilaService {
         // seção para permitir a associação manual, sem sugerir vínculo automático.
         boolean tipoEncontradoNoCatalogo = tipoInferido == null
                 || !candidatosDoTipo.isEmpty();
-        // O fallback manual entre tipos diferentes é necessário especificamente
-        // para Cultivando interesse, que pode estar cadastrado em catálogos antigos
-        // como Demonstração. Para os demais tipos, ausência de correspondência
-        // continua significando lista vazia.
-        boolean permiteFallbackManual = tipoInferido == TipoParte.CULTIVANDO_INTERESSE;
+        // Na seção Ministério, catálogos antigos podem usar classificações
+        // genéricas (por exemplo, Demonstração) para modalidades que hoje têm
+        // tipos próprios. Se não houver candidato do tipo inferido, oferece
+        // as partes da mesma seção para associação manual, sem vínculo automático.
+        boolean permiteFallbackManual = parteApostila.secao() == SecaoParte.MINISTERIO;
         List<Parte> candidatos = tipoEncontradoNoCatalogo
                 ? candidatosDoTipo
                 : permiteFallbackManual ? candidatosDaSecao : List.of();
