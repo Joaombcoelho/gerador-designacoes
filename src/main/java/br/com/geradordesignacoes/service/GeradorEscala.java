@@ -116,7 +116,7 @@ public class GeradorEscala {
         List<String> erros = new ArrayList<>();
         List<DiagnosticoSelecaoPessoa> diagnosticos = new ArrayList<>();
         List<Parte> partesOrdenadas = ordenarPartesComPresidentePrimeiro(partes);
-        ControleDesignacoes controleDesignacoes = criarControleDesignacoes(historico);
+        ControleDesignacoes controleDesignacoes = criarControleDesignacoes(historico, data);
         Pessoa presidenteDaReuniao = processarPartes(data, partesOrdenadas, pessoas, designacoes, controleDesignacoes, diagnosticos, erros);
         if (persistir) {
             salvarNovasParticipacoes(controleDesignacoes, historico);
@@ -125,8 +125,24 @@ public class GeradorEscala {
         return new ResultadoGeracaoEscala(escala, controleDesignacoes.getParticipacoes(), erros, diagnosticos);
     }
 
-    private ControleDesignacoes criarControleDesignacoes(HistoricoDesignacoes historico) {
-        HistoricoDesignacoes historicoControle = new HistoricoDesignacoes(historico.participacoes());
+    private ControleDesignacoes criarControleDesignacoes(
+            HistoricoDesignacoes historico,
+            LocalDate dataRegenerada
+    ) {
+        /*
+         * A escala da data atual será substituída ao final da geração.
+         * Portanto, suas participações antigas não podem bloquear novas
+         * escolhas nem contar como histórico mensal duplicado.
+         * As demais datas permanecem disponíveis para o rodízio.
+         */
+        List<ParticipacaoDesignacao> participacoesAnteriores =
+                historico.participacoes().stream()
+                        .filter(p -> !p.data().equals(dataRegenerada))
+                        .toList();
+
+        HistoricoDesignacoes historicoControle =
+                new HistoricoDesignacoes(participacoesAnteriores);
+
         return new ControleDesignacoes(historicoControle);
     }
 
