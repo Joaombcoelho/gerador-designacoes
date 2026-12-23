@@ -19,6 +19,7 @@ public class ControleDesignacoes {
 
     private final Map<Pessoa, Integer> quantidadePorPessoa;
     private final List<Pessoa> pessoasDesignadas;
+    private final List<ParticipacaoDesignacao> participacoesDaGeracaoAtual;
     private final HistoricoDesignacoes historico;
 
     private Pessoa presidente;
@@ -26,6 +27,7 @@ public class ControleDesignacoes {
     public ControleDesignacoes() {
         quantidadePorPessoa = new HashMap<>();
         pessoasDesignadas = new ArrayList<>();
+        participacoesDaGeracaoAtual = new ArrayList<>();
         historico = new HistoricoDesignacoes();
     }
 
@@ -34,6 +36,7 @@ public class ControleDesignacoes {
     ) {
         quantidadePorPessoa = new HashMap<>();
         pessoasDesignadas = new ArrayList<>();
+        participacoesDaGeracaoAtual = new ArrayList<>();
         this.historico =
                 historico != null
                         ? historico
@@ -76,6 +79,7 @@ public class ControleDesignacoes {
             ParticipacaoDesignacao participacao
     ) {
         historico.adicionar(participacao);
+        participacoesDaGeracaoAtual.add(participacao);
 
         registrar(
                 participacao.pessoa()
@@ -135,6 +139,14 @@ public class ControleDesignacoes {
      */
     public List<ParticipacaoDesignacao> getParticipacoes() {
         return historico.participacoes();
+    }
+
+    /**
+     * Participações criadas na execução atual, sem incluir registros
+     * históricos da data que está sendo regenerada.
+     */
+    public List<ParticipacaoDesignacao> getParticipacoesDaGeracaoAtual() {
+        return new ArrayList<>(participacoesDaGeracaoAtual);
     }
 
     public boolean jaFezParte(
