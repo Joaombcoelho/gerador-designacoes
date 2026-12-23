@@ -107,6 +107,20 @@ class RevisaoMapeamentoApostilaServiceTest {
         assertEquals(catalogada, resultado.candidatos().getFirst());
     }
 
+    @Test
+    void devePermitirAssociacaoManualDeModalidadeDoMinisterioSemTipoNoCatalogo() {
+        Parte catalogada = parte(12, SecaoParte.MINISTERIO, TipoParte.DEMONSTRACAO);
+        var mapeamento = new MapeadorParteApostilaService.ResultadoMapeamento(
+                5, "Tema", 5, SecaoParte.MINISTERIO, TipoParte.INICIANDO_CONVERSAS,
+                MapeadorParteApostilaService.SituacaoMapeamento.NAO_ENCONTRADO,
+                List.of(catalogada));
+
+        var resultado = service.aplicarSelecaoManual(mapeamento, catalogada);
+
+        assertEquals(TipoParte.DEMONSTRACAO, resultado.tipoInferido());
+        assertEquals(catalogada, resultado.candidatos().getFirst());
+    }
+
     private static Parte parte(Integer id, SecaoParte secao, TipoParte tipo) {
         return new Parte(
                 id,
