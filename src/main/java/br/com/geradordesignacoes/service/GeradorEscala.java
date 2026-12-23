@@ -369,10 +369,10 @@ public class GeradorEscala {
     }
 
     private void salvarNovasParticipacoes(ControleDesignacoes controleDesignacoes, HistoricoDesignacoes historico) {
-        int quantidadeHistorica = historico.participacoes().size();
-        List<ParticipacaoDesignacao> todasParticipacoes = controleDesignacoes.getParticipacoes();
-        List<ParticipacaoDesignacao> novasParticipacoes = todasParticipacoes.subList(quantidadeHistorica, todasParticipacoes.size());
-        salvarHistorico(novasParticipacoes);
+        // A lista do controle já contém somente as participações desta execução.
+        // Não usar o tamanho do histórico original como índice: a criação do
+        // controle pode remover do histórico a data que está sendo regenerada.
+        salvarHistorico(controleDesignacoes.getParticipacoesDaGeracaoAtual());
     }
 
     private Escala criarEscala(LocalDate data, List<Designacao> designacoes, Pessoa presidenteDaReuniao) {
