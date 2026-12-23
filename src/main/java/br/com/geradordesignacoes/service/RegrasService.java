@@ -173,7 +173,7 @@ public class RegrasService {
                         ? TipoParte.JOIAS_ESPIRITUAIS
                         : TipoParte.DISCURSO_TESOUROS;
 
-        return controle.getParticipacoesDaGeracaoAtual()
+        return controle.getParticipacoes()
                 .stream()
                 .anyMatch(
                         participacao ->
