@@ -264,4 +264,98 @@ public class RegrasServiceTest {
                 )
         );
     }
+
+    @Test
+    void devePermitirServoReceberDesignacoesEmSecoesDiferentesNaReuniao() {
+        Pessoa servo = new Pessoa(
+                "Servo", Sexo.MASCULINO, true,
+                true, true, true, true,
+                Privilegio.SERVO_MINISTERIAL
+        );
+        Parte tesouros = parteComSecao(
+                "Leitura", TipoParte.LEITURA,
+                SecaoParte.TESOUROS_DA_PALAVRA_DE_DEUS, TipoParticipacao.LEITOR);
+        Parte vidaCrista = parteComSecao(
+                "Discurso", TipoParte.DISCURSO,
+                SecaoParte.NOSSA_VIDA_CRISTA);
+        java.time.LocalDate data = java.time.LocalDate.of(2026, 12, 2);
+        br.com.geradordesignacoes.service.ControleDesignacoes controle =
+                new br.com.geradordesignacoes.service.ControleDesignacoes();
+        controle.registrarParticipacao(new ParticipacaoDesignacao(
+                data, servo, tesouros, TipoParticipacao.LEITOR));
+
+        assertTrue(regrasService.podeDesignar(servo, vidaCrista, controle, data));
+    }
+
+    private static Parte parteComSecao(
+            String nome,
+            TipoParte tipo,
+            SecaoParte secao
+    ) {
+        return parteComSecao(nome, tipo, secao, TipoParticipacao.ORADOR);
+    }
+
+    private static Parte parteComSecao(
+            String nome,
+            TipoParte tipo,
+            SecaoParte secao,
+            TipoParticipacao participacao
+    ) {
+        return new Parte(
+                nome, tipo, Privilegio.PUBLICADOR,
+                false, SexoPermitido.AMBOS, 1, false,
+                NivelLeitura.BASICO, secao, null, false, 1,
+                List.of(participacao)
+        );
+    }
+
+    @Test
+    void naoDevePermitirAnciaoReceberDuasPartesDaMesmaSecaoNaReuniao() {
+        Pessoa anciao = new Pessoa(
+                "Ancião", Sexo.MASCULINO, true,
+                true, true, true, true,
+                Privilegio.ANCIAO
+        );
+        Parte leitura = parteComSecao(
+                "Leitura", TipoParte.LEITURA,
+                SecaoParte.TESOUROS_DA_PALAVRA_DE_DEUS, TipoParticipacao.LEITOR);
+        Parte joias = parteComSecao(
+                "Joias", TipoParte.JOIAS_ESPIRITUAIS,
+                SecaoParte.TESOUROS_DA_PALAVRA_DE_DEUS);
+        java.time.LocalDate data = java.time.LocalDate.of(2026, 12, 2);
+        br.com.geradordesignacoes.service.ControleDesignacoes controle =
+                new br.com.geradordesignacoes.service.ControleDesignacoes();
+        controle.registrarParticipacao(new ParticipacaoDesignacao(
+                data, anciao, leitura, TipoParticipacao.LEITOR));
+
+        assertFalse(regrasService.podeDesignar(anciao, joias, controle, data));
+    }
+
+
+
+    @Test
+    void historicoDaDataRegeneradaNaoDeveBloquearNovaDesignacaoNaMesmaSecao() {
+        Pessoa anciao = new Pessoa(
+                "Ancião", Sexo.MASCULINO, true,
+                true, true, true, true,
+                Privilegio.ANCIAO
+        );
+        Parte leitura = parteComSecao(
+                "Leitura", TipoParte.LEITURA,
+                SecaoParte.TESOUROS_DA_PALAVRA_DE_DEUS, TipoParticipacao.LEITOR);
+        Parte joias = parteComSecao(
+                "Joias", TipoParte.JOIAS_ESPIRITUAIS,
+                SecaoParte.TESOUROS_DA_PALAVRA_DE_DEUS);
+        java.time.LocalDate data = java.time.LocalDate.of(2026, 12, 2);
+        br.com.geradordesignacoes.service.ControleDesignacoes controle =
+                new br.com.geradordesignacoes.service.ControleDesignacoes(
+                        new HistoricoDesignacoes(List.of(
+                                new ParticipacaoDesignacao(
+                                        data, anciao, leitura, TipoParticipacao.LEITOR)
+                        ))
+                );
+
+        assertTrue(regrasService.podeDesignar(anciao, joias, controle, data));
+    }
+
 }
