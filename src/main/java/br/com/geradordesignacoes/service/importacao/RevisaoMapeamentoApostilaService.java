@@ -39,14 +39,13 @@ public class RevisaoMapeamentoApostilaService {
             );
         }
 
-        boolean existeOpcaoDoTipoInferido = mapeamento.tipoInferido() != null
-                && mapeamento.candidatos().stream()
-                .anyMatch(candidato -> tipoCompativel(
-                        mapeamento.tipoInferido(), candidato.getTipo()));
+        boolean permiteDivergenciaManual = mapeamento.situacao()
+                == MapeadorParteApostilaService.SituacaoMapeamento.NAO_ENCONTRADO
+                && mapeamento.tipoInferido() == TipoParte.CULTIVANDO_INTERESSE;
 
         if (mapeamento.tipoInferido() != null
                 && !tipoCompativel(mapeamento.tipoInferido(), selecionada.getTipo())
-                && existeOpcaoDoTipoInferido) {
+                && !permiteDivergenciaManual) {
             throw new IllegalArgumentException(
                     "A parte selecionada não corresponde ao tipo identificado na apostila."
             );
