@@ -55,6 +55,8 @@ class ExtratorApostilaRtfServiceTest {
                 "Discurso.",
                 "8. Estudo bíblico (5 min)",
                 "Estudo bíblico.",
+                "9. Parte adicional (5 min)",
+                "10. Outra parte adicional (5 min)",
                 "Cantico 1",
                 "Cantico 2",
                 "Cantico 3"
@@ -66,6 +68,8 @@ class ExtratorApostilaRtfServiceTest {
 
         assertTrue(resultado.json().contains("\"subtitulo\": \"Cultivando interesse\""),
                 resultado.json());
+        assertTrue(resultado.json().contains("\"numero\": 9"), resultado.json());
+        assertTrue(resultado.json().contains("\"numero\": 10"), resultado.json());
     }
 
 }
