@@ -93,11 +93,7 @@ public class RegrasService {
 
         List<Pessoa> pessoasJaDesignadas =
                 controle.getPessoasDesignadas();
-        boolean jaDesignadaNaReuniao = pessoasJaDesignadas.contains(pessoa)
-                || (data != null && controle.getParticipacoes().stream()
-                .anyMatch(participacao ->
-                        participacao.pessoa().equals(pessoa)
-                                && participacao.data().equals(data)));
+        boolean jaDesignadaNaReuniao = pessoasJaDesignadas.contains(pessoa);
 
         if (jaDesignadaNaReuniao) {
 
@@ -177,7 +173,7 @@ public class RegrasService {
                         ? TipoParte.JOIAS_ESPIRITUAIS
                         : TipoParte.DISCURSO_TESOUROS;
 
-        return controle.getParticipacoes()
+        return controle.getParticipacoesDaGeracaoAtual()
                 .stream()
                 .anyMatch(
                         participacao ->
@@ -248,7 +244,7 @@ public class RegrasService {
             LocalDate data,
             ControleDesignacoes controle
     ) {
-        return controle.getParticipacoes().stream()
+        return controle.getParticipacoesDaGeracaoAtual().stream()
                 .anyMatch(participacao ->
                         participacao.pessoa().equals(pessoa)
                                 && participacao.data().equals(data)
