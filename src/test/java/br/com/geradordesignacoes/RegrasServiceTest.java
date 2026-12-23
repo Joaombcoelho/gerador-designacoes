@@ -332,4 +332,30 @@ public class RegrasServiceTest {
     }
 
 
+
+    @Test
+    void historicoDaDataRegeneradaNaoDeveBloquearNovaDesignacaoNaMesmaSecao() {
+        Pessoa anciao = new Pessoa(
+                "Ancião", Sexo.MASCULINO, true,
+                true, true, true, true,
+                Privilegio.ANCIAO
+        );
+        Parte leitura = parteComSecao(
+                "Leitura", TipoParte.LEITURA,
+                SecaoParte.TESOUROS_DA_PALAVRA_DE_DEUS, TipoParticipacao.LEITOR);
+        Parte joias = parteComSecao(
+                "Joias", TipoParte.JOIAS_ESPIRITUAIS,
+                SecaoParte.TESOUROS_DA_PALAVRA_DE_DEUS);
+        java.time.LocalDate data = java.time.LocalDate.of(2026, 12, 2);
+        br.com.geradordesignacoes.service.ControleDesignacoes controle =
+                new br.com.geradordesignacoes.service.ControleDesignacoes(
+                        new HistoricoDesignacoes(List.of(
+                                new ParticipacaoDesignacao(
+                                        data, anciao, leitura, TipoParticipacao.LEITOR)
+                        ))
+                );
+
+        assertTrue(regrasService.podeDesignar(anciao, joias, controle, data));
+    }
+
 }
