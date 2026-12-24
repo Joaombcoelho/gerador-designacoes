@@ -190,9 +190,9 @@ public class PreviaImportacaoApostilaService {
                             == br.com.geradordesignacoes.model.TipoVariacaoParte.VARIAVEL)
                     .count();
             return !conflitoProgramacaoExistente
-                    && partes.size() == 8
+                    && partes.size() >= 8
+                    && partes.size() <= 10
                     && quantidadeVariaveis >= 3
-                    && quantidadeVariaveis <= 6
                     && partes.stream().allMatch(
                             MapeadorParteApostilaService.ResultadoMapeamento::possuiCorrespondenciaUnica
                     );
