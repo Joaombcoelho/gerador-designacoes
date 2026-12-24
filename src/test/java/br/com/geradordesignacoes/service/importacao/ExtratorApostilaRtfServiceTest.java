@@ -47,9 +47,9 @@ class ExtratorApostilaRtfServiceTest {
                 6. Ministério (3 min)
                 Fazendo discípulos.
                 Nossa vida cristã
-                7. Vida cristã 5 min
+                7. Vida cristã (5 min)
                 Texto da parte sete.
-                8. Vida cristã 5 min
+                8. Vida cristã (5 min)
                 Texto da parte oito.
                 Faça seu melhor no ministério
                 9. Ministério (3 min)
