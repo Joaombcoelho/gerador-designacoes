@@ -94,6 +94,32 @@ class MapeadorParteApostilaServiceTest {
         assertEquals(3, resultado.candidatos().size());
     }
 
+    @Test
+    void deveExigirConferenciaManualParaOcorrenciasDeFazendoDiscipulos() {
+        Parte parteDoPresidente = new Parte(
+                "Fazendo discípulos_Ancião", TipoParte.FAZENDO_DISCIPULOS,
+                Privilegio.ANCIAO, false, SexoPermitido.MASCULINO,
+                1, false, NivelLeitura.BASICO, SecaoParte.MINISTERIO,
+                null, false, 4, List.of(TipoParticipacao.PRESIDENTE));
+        Parte parteRegular = new Parte(
+                "Fazendo discípulos", TipoParte.FAZENDO_DISCIPULOS,
+                Privilegio.PUBLICADOR, false, SexoPermitido.AMBOS,
+                1, false, NivelLeitura.BASICO, SecaoParte.MINISTERIO,
+                null, false, 5, List.of(TipoParticipacao.ORADOR));
+
+        var parteApostila = parte(4, "Fazendo discípulos",
+                SecaoParte.MINISTERIO, "Discurso", "Resumo de uma lição.");
+        var resultado = service.mapear(
+                parteApostila, List.of(parteDoPresidente, parteRegular));
+
+        assertNull(resultado.tipoInferido());
+        assertEquals(MapeadorParteApostilaService.SituacaoMapeamento.REQUER_CONFERENCIA,
+                resultado.situacao());
+        assertEquals(List.of("Fazendo discípulos_Ancião", "Fazendo discípulos"),
+                resultado.candidatos().stream().map(Parte::getNome).toList());
+        assertEquals(false, resultado.possuiCorrespondenciaUnica());
+    }
+
     private static Parte parteCatalogo(String nome, TipoParte tipo, int ordem) {
         return new Parte(
                 nome, tipo, Privilegio.PUBLICADOR, false, SexoPermitido.AMBOS,
