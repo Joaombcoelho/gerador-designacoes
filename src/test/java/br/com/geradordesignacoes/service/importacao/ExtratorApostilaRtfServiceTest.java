@@ -66,7 +66,7 @@ class ExtratorApostilaRtfServiceTest {
         var resultado = service.extrair(pastaTemporaria);
 
         assertEquals(1, resultado.quantidadeSemanas());
-        assertTrue(resultado.json().contains("\\\"numero\\\": 10"));
+        assertTrue(resultado.json().contains("\"numero\": 10"));
         assertTrue(resultado.alertas().stream()
                 .noneMatch(alerta -> alerta.contains("esperado entre 8 e 10")));
     }
