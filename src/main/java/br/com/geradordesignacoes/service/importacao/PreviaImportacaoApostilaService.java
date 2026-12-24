@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -79,6 +80,7 @@ public class PreviaImportacaoApostilaService {
         List<String> erros = new ArrayList<>(validacao.erros());
         List<String> avisos = new ArrayList<>(validacao.avisos());
         List<SemanaPrevia> semanas = new ArrayList<>();
+        Set<LocalDate> datasEscolhidas = new HashSet<>();
 
         for (var semana : validacao.semanas()) {
             LocalDate dataReuniao = datasReuniaoPorInicioDaSemana.get(semana.dataInicio());
@@ -86,6 +88,11 @@ public class PreviaImportacaoApostilaService {
                 erros.add("Semana iniciada em " + semana.dataInicio()
                         + ": selecione a data efetiva da reunião.");
                 continue;
+            }
+
+            if (!datasEscolhidas.add(dataReuniao)) {
+                erros.add("A data de reunião " + dataReuniao
+                        + " foi selecionada para mais de uma semana da apostila.");
             }
 
             boolean conflitoExistente = datasComProgramacaoExistente.contains(dataReuniao);
