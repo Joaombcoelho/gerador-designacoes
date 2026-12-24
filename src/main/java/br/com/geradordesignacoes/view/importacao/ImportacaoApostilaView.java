@@ -23,6 +23,7 @@ import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
@@ -56,6 +57,8 @@ public class ImportacaoApostilaView {
 
     private final VBox root = new VBox(16);
     private final ScrollPane scrollPrincipal = new ScrollPane(root);
+    private final BorderPane pagina = new BorderPane();
+    private final Label statusRodape = new Label();
     private final VBox semanasContainer = new VBox(14);
     private final VBox resultadoContainer = new VBox(8);
     private final ParteDAO parteDAO = new ParteDAO();
@@ -116,10 +119,16 @@ public class ImportacaoApostilaView {
 
         root.getChildren().addAll(titulo, instrucao, arquivoLinha, arquivoLabel, semanasContainer,
                 conferirButton, resultadoContainer, confirmarImportacaoButton);
+
+        statusRodape.getStyleClass().add("page-subtitle");
+        statusRodape.setMaxWidth(Double.MAX_VALUE);
+        statusRodape.setPadding(new Insets(8, 16, 8, 16));
+        pagina.setCenter(scrollPrincipal);
+        pagina.setBottom(statusRodape);
     }
 
     public Parent getView() {
-        return scrollPrincipal;
+        return pagina;
     }
 
     private void selecionarArquivo() {
