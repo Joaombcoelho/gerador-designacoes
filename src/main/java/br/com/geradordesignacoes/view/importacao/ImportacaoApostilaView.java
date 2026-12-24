@@ -157,6 +157,7 @@ public class ImportacaoApostilaView {
         }
 
         salvarCopiaButton.setDisable(true);
+        statusRodape.setText("");
         try {
             var resultado = extrator.extrair(pasta.toPath());
             Path temporario = Files.createTempFile("gerador-apostila-", ".json");
