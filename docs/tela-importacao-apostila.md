@@ -27,7 +27,7 @@ A tela fica disponível no menu lateral em **Importar apostila**.
 - A data da apostila não é presumida como data da reunião.
 - As escolhas manuais são enviadas ao serviço de prévia por data inicial da semana e número da parte; a prévia aplica as escolhas ao resultado em memória.
 - A prévia mostra o mapeamento final, leitura bíblica, cânticos e conflitos de programação existente.
-- Se a mesma parte do catálogo for atribuída a mais de um item da mesma semana, a prévia sinaliza erro.
+- Uma mesma parte do catálogo pode ser associada a várias ocorrências da mesma semana; cada ocorrência é preservada como um registro independente na programação.
 - O serviço de prévia continua sem DAO e não persiste escolhas ou programação.
 
 ## Confirmação e gravação
