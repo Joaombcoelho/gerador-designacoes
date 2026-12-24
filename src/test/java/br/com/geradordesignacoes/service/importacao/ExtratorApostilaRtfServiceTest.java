@@ -33,18 +33,18 @@ class ExtratorApostilaRtfServiceTest {
                 {\\rtf1\\ansi
                 2 a 8 de novembro (Salmo 1)
                 Tesouros da Palavra de Deus
-                1. Tesouros 10 min
+                1. Tesouros (10 min)
                 Texto da parte um.
-                2. Tesouros 10 min
+                2. Tesouros (10 min)
                 Texto da parte dois.
-                3. Tesouros 10 min
+                3. Tesouros (10 min)
                 Texto da parte tres.
                 Faça seu melhor no ministério
-                4. Ministério 2 min
+                4. Ministério (2 min)
                 Iniciando conversas.
-                5. Ministério 3 min
+                5. Ministério (3 min)
                 Fazendo discípulos.
-                6. Ministério 3 min
+                6. Ministério (3 min)
                 Fazendo discípulos.
                 Nossa vida cristã
                 7. Vida cristã 5 min
@@ -52,9 +52,9 @@ class ExtratorApostilaRtfServiceTest {
                 8. Vida cristã 5 min
                 Texto da parte oito.
                 Faça seu melhor no ministério
-                9. Ministério 3 min
+                9. Ministério (3 min)
                 Demonstração adicional.
-                10. Ministério 4 min
+                10. Ministério (4 min)
                 Demonstração adicional.
                 Cântico 1
                 Cântico 2
