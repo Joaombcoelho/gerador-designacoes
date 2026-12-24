@@ -5,7 +5,7 @@ A importação usa um fluxo em etapas para separar extração, validação, conf
 ## Fluxo disponível
 
 1. Extrair arquivos RTF diretamente pela tela ou abrir um JSON existente.
-2. Validar a estrutura JSON, datas, semanas, oito partes, números, temas, duração, seções e cânticos.
+2. Validar a estrutura JSON, datas, semanas, entre 8 e 10 partes, números, temas, duração, seções e cânticos.
 3. Informar a data efetiva da reunião para cada semana, sem presumir que as datas da apostila sejam datas de reunião.
 4. Conferir sugestões de mapeamento e selecionar manualmente partes já cadastradas no catálogo.
 5. Gerar a prévia técnica com o mapeamento final e verificar conflitos.

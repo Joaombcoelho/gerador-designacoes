@@ -6,6 +6,7 @@ import br.com.geradordesignacoes.model.Privilegio;
 import br.com.geradordesignacoes.model.SexoPermitido;
 import br.com.geradordesignacoes.model.NivelLeitura;
 import br.com.geradordesignacoes.model.TipoParticipacao;
+import br.com.geradordesignacoes.model.TipoVariacaoParte;
 import java.util.List;
 import br.com.geradordesignacoes.model.TipoParte;
 import org.junit.jupiter.api.Test;
@@ -92,6 +93,49 @@ class MapeadorParteApostilaServiceTest {
         assertEquals(MapeadorParteApostilaService.SituacaoMapeamento.AMBIGUO,
                 resultado.situacao());
         assertEquals(3, resultado.candidatos().size());
+    }
+
+    @Test
+    void deveExigirConferenciaManualParaOcorrenciasDeFazendoDiscipulos() {
+        Parte parteDoPresidente = new Parte(
+                "Fazendo discípulos_Ancião", TipoParte.FAZENDO_DISCIPULOS,
+                Privilegio.ANCIAO, false, SexoPermitido.MASCULINO,
+                1, false, NivelLeitura.BASICO, SecaoParte.MINISTERIO,
+                null, false, 4, List.of(TipoParticipacao.PRESIDENTE));
+        Parte parteRegular = new Parte(
+                "Fazendo discípulos", TipoParte.FAZENDO_DISCIPULOS,
+                Privilegio.PUBLICADOR, false, SexoPermitido.AMBOS,
+                1, false, NivelLeitura.BASICO, SecaoParte.MINISTERIO,
+                null, false, 5, List.of(TipoParticipacao.ORADOR));
+
+        var parteApostila = parte(4, "Fazendo discípulos",
+                SecaoParte.MINISTERIO, "Discurso", "Resumo de uma lição.");
+        var resultado = service.mapear(
+                parteApostila, List.of(parteDoPresidente, parteRegular));
+
+        assertNull(resultado.tipoInferido());
+        assertEquals(MapeadorParteApostilaService.SituacaoMapeamento.REQUER_CONFERENCIA,
+                resultado.situacao());
+        assertEquals(List.of("Fazendo discípulos_Ancião", "Fazendo discípulos"),
+                resultado.candidatos().stream().map(Parte::getNome).toList());
+        assertEquals(false, resultado.possuiCorrespondenciaUnica());
+    }
+
+    @Test
+    void deveOferecerCandidatosDaSecaoQuandoTipoDeMinisterioNaoTemCorrespondenciaExata() {
+        Parte demonstracao = new Parte(
+                31, "Demonstração", TipoParte.DEMONSTRACAO, Privilegio.PUBLICADOR,
+                false, SexoPermitido.AMBOS, 1, false, NivelLeitura.BASICO,
+                SecaoParte.MINISTERIO, TipoVariacaoParte.VARIAVEL, true, 4, List.of());
+        var parteApostila = parte(4, "Tema da designação",
+                SecaoParte.MINISTERIO, "Iniciando conversas", "Demonstração.");
+
+        var resultado = service.mapear(parteApostila, List.of(demonstracao));
+
+        assertNull(resultado.tipoInferido());
+        assertEquals(MapeadorParteApostilaService.SituacaoMapeamento.REQUER_CONFERENCIA,
+                resultado.situacao());
+        assertEquals(List.of(demonstracao), resultado.candidatos());
     }
 
     private static Parte parteCatalogo(String nome, TipoParte tipo, int ordem) {

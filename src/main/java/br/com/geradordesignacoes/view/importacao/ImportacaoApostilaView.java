@@ -23,6 +23,7 @@ import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
@@ -56,6 +57,8 @@ public class ImportacaoApostilaView {
 
     private final VBox root = new VBox(16);
     private final ScrollPane scrollPrincipal = new ScrollPane(root);
+    private final BorderPane pagina = new BorderPane();
+    private final Label statusRodape = new Label();
     private final VBox semanasContainer = new VBox(14);
     private final VBox resultadoContainer = new VBox(8);
     private final ParteDAO parteDAO = new ParteDAO();
@@ -116,10 +119,16 @@ public class ImportacaoApostilaView {
 
         root.getChildren().addAll(titulo, instrucao, arquivoLinha, arquivoLabel, semanasContainer,
                 conferirButton, resultadoContainer, confirmarImportacaoButton);
+
+        statusRodape.getStyleClass().add("page-subtitle");
+        statusRodape.setMaxWidth(Double.MAX_VALUE);
+        statusRodape.setPadding(new Insets(8, 16, 8, 16));
+        pagina.setCenter(scrollPrincipal);
+        pagina.setBottom(statusRodape);
     }
 
     public Parent getView() {
-        return scrollPrincipal;
+        return pagina;
     }
 
     private void selecionarArquivo() {
@@ -148,6 +157,7 @@ public class ImportacaoApostilaView {
         }
 
         salvarCopiaButton.setDisable(true);
+        statusRodape.setText("");
         try {
             var resultado = extrator.extrair(pasta.toPath());
             Path temporario = Files.createTempFile("gerador-apostila-", ".json");
@@ -158,16 +168,13 @@ public class ImportacaoApostilaView {
                     + " (" + resultado.quantidadeArquivos() + " arquivo(s), "
                     + resultado.quantidadeSemanas() + " semana(s))");
 
-            Alert resumo = new Alert(resultado.alertas().isEmpty()
-                    ? Alert.AlertType.INFORMATION : Alert.AlertType.WARNING);
-            resumo.setTitle("Extração concluída");
-            resumo.setHeaderText("JSON provisório gerado");
-            resumo.setContentText("Arquivos RTF: " + resultado.quantidadeArquivos()
-                    + "\nSemanas identificadas: " + resultado.quantidadeSemanas()
-                    + "\nAlertas para conferência: " + resultado.alertas().size()
-                    + "\n\nO JSON foi carregado na tela. Nenhuma programação foi alterada.");
-            resumo.showAndWait();
-            salvarCopiaButton.setDisable(false);
+            if (temporario.equals(arquivoSelecionado)) {
+                statusRodape.setText("Extração concluída: " + resultado.quantidadeArquivos()
+                        + " arquivo(s), " + resultado.quantidadeSemanas()
+                        + " semana(s) identificada(s), " + resultado.alertas().size()
+                        + " alerta(s) para conferência. Nenhuma programação foi alterada.");
+                salvarCopiaButton.setDisable(false);
+            }
         } catch (IOException | RuntimeException e) {
             mostrarAlerta(Alert.AlertType.ERROR, "Não foi possível extrair a apostila", e.getMessage());
         }

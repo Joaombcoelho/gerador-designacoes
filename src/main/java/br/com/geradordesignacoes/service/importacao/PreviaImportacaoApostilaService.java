@@ -104,19 +104,17 @@ public class PreviaImportacaoApostilaService {
             List<MapeadorParteApostilaService.ResultadoMapeamento> partes = new ArrayList<>();
             Map<Integer, Parte> escolhasDaSemana =
                     escolhasManuais.getOrDefault(semana.dataInicio(), Map.of());
-            Set<Integer> idsPartesManuaisSelecionadas = new HashSet<>();
             for (var parte : semana.partes()) {
                 var resultado = mapeador.mapear(parte, catalogo);
                 Parte selecionada = escolhasDaSemana.get(parte.numero());
                 if (selecionada != null) {
                     try {
                         resultado = revisaoService.aplicarSelecaoManual(resultado, selecionada);
-                        if (!idsPartesManuaisSelecionadas.add(selecionada.getId())) {
-                            erros.add("Semana " + semana.dataInicio() + ", parte " + parte.numero()
-                                    + ": a mesma parte do catálogo foi selecionada manualmente "
-                                    + "mais de uma vez na mesma semana (ID "
-                                    + selecionada.getId() + ").");
-                        }
+                        /*
+                         * Várias ocorrências da apostila podem usar o mesmo cadastro
+                         * mestre. Cada número gera sua própria ProgramacaoParte;
+                         * portanto, repetir o ID da Parte não é duplicidade.
+                         */
                     } catch (IllegalArgumentException e) {
                         erros.add("Semana " + semana.dataInicio() + ", parte " + parte.numero()
                                 + ": escolha manual inválida — " + e.getMessage());
@@ -192,9 +190,9 @@ public class PreviaImportacaoApostilaService {
                             == br.com.geradordesignacoes.model.TipoVariacaoParte.VARIAVEL)
                     .count();
             return !conflitoProgramacaoExistente
-                    && partes.size() == 8
+                    && partes.size() >= 8
+                    && partes.size() <= 10
                     && quantidadeVariaveis >= 3
-                    && quantidadeVariaveis <= 6
                     && partes.stream().allMatch(
                             MapeadorParteApostilaService.ResultadoMapeamento::possuiCorrespondenciaUnica
                     );

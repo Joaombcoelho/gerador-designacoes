@@ -86,6 +86,26 @@ class PreviaImportacaoApostilaServiceTest {
     }
 
     @Test
+    void deveAceitarDezOcorrenciasNaSemana() {
+        List<MapeadorParteApostilaService.ResultadoMapeamento> partes =
+                java.util.stream.IntStream.rangeClosed(1, 10)
+                        .mapToObj(numero -> new MapeadorParteApostilaService.ResultadoMapeamento(
+                                numero, "Tema " + numero, 5, SecaoParte.MINISTERIO,
+                                TipoParte.DEMONSTRACAO,
+                                MapeadorParteApostilaService.SituacaoMapeamento.CORRESPONDENCIA_UNICA,
+                                List.of(parte(numero, SecaoParte.MINISTERIO, TipoParte.DEMONSTRACAO))))
+                        .toList();
+
+        var semana = new PreviaImportacaoApostilaService.SemanaPrevia(
+                LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 8),
+                LocalDate.of(2026, 11, 4), "Salmo 1",
+                new ImportacaoApostilaJsonService.CanticosApostila(1, 2, 3),
+                partes, false);
+
+        assertTrue(semana.podeProsseguirParaConfirmacao());
+    }
+
+    @Test
     void deveUsarEscolhaManualNaPreviaTecnica() throws Exception {
         Path json = criarJsonValido();
         LocalDate inicioApostila = LocalDate.of(2026, 11, 2);
@@ -110,7 +130,7 @@ class PreviaImportacaoApostilaServiceTest {
     }
 
     @Test
-    void deveSinalizarParteManualDuplicadaNaMesmaSemana() throws Exception {
+    void devePermitirReutilizarMesmoCadastroEmOcorrenciasDistintasNaMesmaSemana() throws Exception {
         Path json = criarJsonValido();
         LocalDate inicioApostila = LocalDate.of(2026, 11, 2);
         Parte selecionada = parte(77, SecaoParte.MINISTERIO, TipoParte.DEMONSTRACAO);
@@ -124,8 +144,11 @@ class PreviaImportacaoApostilaServiceTest {
         );
 
         assertTrue(previa.erros().stream()
-                .anyMatch(erro -> erro.contains("mesma parte do catálogo")));
-        assertFalse(previa.podeProsseguirParaConfirmacao());
+                .noneMatch(erro -> erro.contains("mesma parte do catálogo")));
+        assertEquals(selecionada,
+                previa.semanas().getFirst().partes().get(3).candidatos().getFirst());
+        assertEquals(selecionada,
+                previa.semanas().getFirst().partes().get(4).candidatos().getFirst());
     }
 
     private static Parte parte(Integer id, SecaoParte secao, TipoParte tipo) {

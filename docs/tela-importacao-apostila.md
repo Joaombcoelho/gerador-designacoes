@@ -6,7 +6,7 @@ A tela fica disponível no menu lateral em **Importar apostila**.
 
 1. Extrair diretamente os arquivos RTF pela tela do aplicativo, selecionando a pasta com os arquivos; ou selecionar um arquivo JSON já produzido anteriormente.
 2. Conferir erros e avisos da validação.
-3. Conferir, por semana, a leitura bíblica, os cânticos e as oito partes.
+3. Conferir, por semana, a leitura bíblica, os cânticos e as 8 a 10 partes.
 4. Informar explicitamente a data real da reunião para cada semana.
 5. Consultar sugestões de correspondência e selecionar manualmente uma parte existente do catálogo.
 6. Gerar a prévia técnica, que verifica se as datas já possuem programação e apresenta erros/avisos.
@@ -27,12 +27,12 @@ A tela fica disponível no menu lateral em **Importar apostila**.
 - A data da apostila não é presumida como data da reunião.
 - As escolhas manuais são enviadas ao serviço de prévia por data inicial da semana e número da parte; a prévia aplica as escolhas ao resultado em memória.
 - A prévia mostra o mapeamento final, leitura bíblica, cânticos e conflitos de programação existente.
-- Se a mesma parte do catálogo for atribuída a mais de um item da mesma semana, a prévia sinaliza erro.
+- Uma mesma parte do catálogo pode ser associada a várias ocorrências da mesma semana; cada ocorrência é preservada como um registro independente na programação.
 - O serviço de prévia continua sem DAO e não persiste escolhas ou programação.
 
 ## Confirmação e gravação
 
-Quando a prévia não contém erros, todas as semanas têm oito mapeamentos únicos e não há datas conflitantes, o botão **Confirmar importação** fica habilitado. A tela apresenta uma confirmação explícita antes de gravar.
+Quando a prévia não contém erros, todas as semanas têm entre 8 e 10 mapeamentos únicos e não há datas conflitantes, o botão **Confirmar importação** fica habilitado. A tela apresenta uma confirmação explícita antes de gravar.
 
 - A confirmação usa o resultado da prévia atual; qualquer alteração posterior nas datas ou nas seleções invalida a prévia e exige conferência novamente.
 - O serviço monta cada programação em memória, usa as partes fixas do serviço de programação e as partes variáveis selecionadas, e aplica os temas e durações confirmados.

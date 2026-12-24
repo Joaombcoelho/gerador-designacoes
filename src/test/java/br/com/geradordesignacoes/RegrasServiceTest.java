@@ -358,4 +358,67 @@ public class RegrasServiceTest {
         assertTrue(regrasService.podeDesignar(anciao, joias, controle, data));
     }
 
+
+    @Test
+    void devePermitirPresidenteReceberParteQueExigeExplicitamenteParticipacaoPresidente() {
+        Pessoa presidente = new Pessoa(
+                "Presidente", Sexo.MASCULINO, true,
+                true, true, true, true, true,
+                true, false, Privilegio.ANCIAO, NivelLeitura.BASICO
+        );
+        java.time.LocalDate data = java.time.LocalDate.of(2027, 1, 25);
+        Parte presidencia = new Parte(
+                "Presidência", TipoParte.PRESIDENTE_REUNIAO,
+                Privilegio.ANCIAO, false, SexoPermitido.MASCULINO,
+                1, false, List.of(TipoParticipacao.PRESIDENTE)
+        );
+        Parte fazendoDiscipulosAnciao = new Parte(
+                "Fazendo discípulos_Ancião", TipoParte.FAZENDO_DISCIPULOS,
+                Privilegio.ANCIAO, false, SexoPermitido.MASCULINO,
+                1, false, NivelLeitura.BASICO,
+                SecaoParte.MINISTERIO, null, false, 4,
+                List.of(TipoParticipacao.PRESIDENTE)
+        );
+        br.com.geradordesignacoes.service.ControleDesignacoes controle =
+                new br.com.geradordesignacoes.service.ControleDesignacoes();
+        controle.definirPresidente(presidente);
+        controle.registrarParticipacao(new ParticipacaoDesignacao(
+                data, presidente, presidencia, TipoParticipacao.PRESIDENTE
+        ));
+
+        assertTrue(regrasService.podeDesignar(
+                presidente, fazendoDiscipulosAnciao, controle, data
+        ));
+    }
+
+    @Test
+    void naoDevePermitirPresidenteReceberParteComumMesmoSendoAnciao() {
+        Pessoa presidente = new Pessoa(
+                "Presidente", Sexo.MASCULINO, true,
+                true, true, true, true, true,
+                true, false, Privilegio.ANCIAO, NivelLeitura.BASICO
+        );
+        java.time.LocalDate data = java.time.LocalDate.of(2027, 1, 25);
+        Parte presidencia = new Parte(
+                "Presidência", TipoParte.PRESIDENTE_REUNIAO,
+                Privilegio.ANCIAO, false, SexoPermitido.MASCULINO,
+                1, false, List.of(TipoParticipacao.PRESIDENTE)
+        );
+        Parte fazendoDiscipulosComum = new Parte(
+                "Fazendo discípulos", TipoParte.FAZENDO_DISCIPULOS,
+                Privilegio.ANCIAO, false, SexoPermitido.MASCULINO,
+                1, false, List.of(TipoParticipacao.ORADOR)
+        );
+        br.com.geradordesignacoes.service.ControleDesignacoes controle =
+                new br.com.geradordesignacoes.service.ControleDesignacoes();
+        controle.definirPresidente(presidente);
+        controle.registrarParticipacao(new ParticipacaoDesignacao(
+                data, presidente, presidencia, TipoParticipacao.PRESIDENTE
+        ));
+
+        assertFalse(regrasService.podeDesignar(
+                presidente, fazendoDiscipulosComum, controle, data
+        ));
+    }
+
 }

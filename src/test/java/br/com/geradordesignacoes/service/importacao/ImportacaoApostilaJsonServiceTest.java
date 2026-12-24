@@ -34,6 +34,15 @@ class ImportacaoApostilaJsonServiceTest {
     }
 
     @Test
+    void aceitaApostilaComDezPartes() throws Exception {
+        var resultado = new ImportacaoApostilaJsonService().validar(escreverJson(jsonValido(10)));
+
+        assertTrue(resultado.validoParaPrevia(), resultado.erros().toString());
+        assertEquals(10, resultado.semanas().getFirst().partes().size());
+        assertEquals(10, resultado.semanas().getFirst().partes().getLast().numero());
+    }
+
+    @Test
     void bloqueiaPreviaQuandoDatasEstaoInvalidas() throws Exception {
         String json = jsonValido().replace("2026-11-02", "2026-02-30");
         var resultado = new ImportacaoApostilaJsonService().validar(escreverJson(json));
@@ -70,10 +79,16 @@ class ImportacaoApostilaJsonServiceTest {
     }
 
     private String jsonValido() {
+        return jsonValido(8);
+    }
+
+    private String jsonValido(int quantidadePartes) {
         StringBuilder partes = new StringBuilder();
-        for (int numero = 1; numero <= 8; numero++) {
+        for (int numero = 1; numero <= quantidadePartes; numero++) {
             if (!partes.isEmpty()) partes.append(",");
-            String secao = numero <= 3 ? "tesouros" : numero <= 6 ? "ministerio" : "vida_crista";
+            String secao = numero <= 3 ? "tesouros"
+                    : numero <= 6 ? "ministerio"
+                    : numero <= 8 ? "vida_crista" : "ministerio";
             partes.append("""
                     {
                       "numero": %d,
