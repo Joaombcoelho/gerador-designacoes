@@ -6,7 +6,6 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -80,7 +79,6 @@ public class PreviaImportacaoApostilaService {
         List<String> erros = new ArrayList<>(validacao.erros());
         List<String> avisos = new ArrayList<>(validacao.avisos());
         List<SemanaPrevia> semanas = new ArrayList<>();
-        Set<LocalDate> datasEscolhidas = new HashSet<>();
 
         for (var semana : validacao.semanas()) {
             LocalDate dataReuniao = datasReuniaoPorInicioDaSemana.get(semana.dataInicio());
@@ -88,11 +86,6 @@ public class PreviaImportacaoApostilaService {
                 erros.add("Semana iniciada em " + semana.dataInicio()
                         + ": selecione a data efetiva da reunião.");
                 continue;
-            }
-
-            if (!datasEscolhidas.add(dataReuniao)) {
-                erros.add("A data de reunião " + dataReuniao
-                        + " foi selecionada para mais de uma semana da apostila.");
             }
 
             boolean conflitoExistente = datasComProgramacaoExistente.contains(dataReuniao);
@@ -104,19 +97,17 @@ public class PreviaImportacaoApostilaService {
             List<MapeadorParteApostilaService.ResultadoMapeamento> partes = new ArrayList<>();
             Map<Integer, Parte> escolhasDaSemana =
                     escolhasManuais.getOrDefault(semana.dataInicio(), Map.of());
-            Set<Integer> idsPartesManuaisSelecionadas = new HashSet<>();
             for (var parte : semana.partes()) {
                 var resultado = mapeador.mapear(parte, catalogo);
                 Parte selecionada = escolhasDaSemana.get(parte.numero());
                 if (selecionada != null) {
                     try {
                         resultado = revisaoService.aplicarSelecaoManual(resultado, selecionada);
-                        if (!idsPartesManuaisSelecionadas.add(selecionada.getId())) {
-                            erros.add("Semana " + semana.dataInicio() + ", parte " + parte.numero()
-                                    + ": a mesma parte do catálogo foi selecionada manualmente "
-                                    + "mais de uma vez na mesma semana (ID "
-                                    + selecionada.getId() + ").");
-                        }
+                        /*
+                         * Várias ocorrências da apostila podem usar o mesmo cadastro
+                         * mestre. Cada número gera sua própria ProgramacaoParte;
+                         * portanto, repetir o ID da Parte não é duplicidade.
+                         */
                     } catch (IllegalArgumentException e) {
                         erros.add("Semana " + semana.dataInicio() + ", parte " + parte.numero()
                                 + ": escolha manual inválida — " + e.getMessage());
