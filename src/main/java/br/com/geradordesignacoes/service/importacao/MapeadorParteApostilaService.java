@@ -50,12 +50,31 @@ public class MapeadorParteApostilaService {
             candidatos.add(parte);
         }
 
+        /*
+         * Catálogos antigos podem classificar exercícios de Ministério por
+         * modalidade genérica (por exemplo, DEMONSTRACAO), sem o tipo textual
+         * específico INICIANDO_CONVERSAS. Se não houver correspondência exata,
+         * oferecemos os cadastros da seção para associação manual, sem inventar
+         * uma correspondência automática.
+         */
+        boolean fallbackManualMinisterio = candidatos.isEmpty()
+                && parteApostila.secao() == SecaoParte.MINISTERIO
+                && tipoInferido != null
+                && !exigeConferenciaManual;
+        if (fallbackManualMinisterio) {
+            for (Parte parte : catalogo) {
+                if (parte != null && parte.getSecao() == SecaoParte.MINISTERIO) {
+                    candidatos.add(parte);
+                }
+            }
+        }
+
         candidatos.sort(Comparator.comparingInt(Parte::getOrdem)
                 .thenComparing(Parte::getNome, String.CASE_INSENSITIVE_ORDER));
 
         SituacaoMapeamento situacao;
         TipoParte tipoResultado = tipoInferido;
-        if (exigeConferenciaManual) {
+        if (exigeConferenciaManual || fallbackManualMinisterio) {
             // A escolha manual pode apontar para qualquer cadastro da seção.
             tipoResultado = null;
             situacao = SituacaoMapeamento.REQUER_CONFERENCIA;
