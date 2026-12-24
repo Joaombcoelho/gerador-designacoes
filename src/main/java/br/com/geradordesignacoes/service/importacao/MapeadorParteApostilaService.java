@@ -28,11 +28,23 @@ public class MapeadorParteApostilaService {
         TipoParte tipoInferido = inferirTipo(parteApostila);
         List<Parte> candidatos = new ArrayList<>();
 
+        /*
+         * "Fazendo discípulos" é um cabeçalho que pode representar várias
+         * ocorrências diferentes na mesma reunião (discurso e demonstrações).
+         * O título, isoladamente, não identifica qual cadastro deve ser usado.
+         * Por isso, mantém todas as partes da seção como opções de conferência,
+         * em vez de escolher automaticamente uma única parte do catálogo.
+         */
+        boolean exigeConferenciaManual =
+                tipoInferido == TipoParte.FAZENDO_DISCIPULOS;
+
         for (Parte parte : catalogo) {
             if (parte == null || parte.getSecao() != parteApostila.secao()) {
                 continue;
             }
-            if (tipoInferido != null && !tipoCompativel(tipoInferido, parte.getTipo())) {
+            if (!exigeConferenciaManual
+                    && tipoInferido != null
+                    && !tipoCompativel(tipoInferido, parte.getTipo())) {
                 continue;
             }
             candidatos.add(parte);
@@ -42,7 +54,12 @@ public class MapeadorParteApostilaService {
                 .thenComparing(Parte::getNome, String.CASE_INSENSITIVE_ORDER));
 
         SituacaoMapeamento situacao;
-        if (tipoInferido == null) {
+        TipoParte tipoResultado = tipoInferido;
+        if (exigeConferenciaManual) {
+            // A escolha manual pode apontar para qualquer cadastro da seção.
+            tipoResultado = null;
+            situacao = SituacaoMapeamento.REQUER_CONFERENCIA;
+        } else if (tipoInferido == null) {
             situacao = SituacaoMapeamento.REQUER_CONFERENCIA;
         } else if (candidatos.isEmpty()) {
             situacao = SituacaoMapeamento.NAO_ENCONTRADO;
@@ -57,7 +74,7 @@ public class MapeadorParteApostilaService {
                 parteApostila.tema(),
                 parteApostila.duracaoMinutos(),
                 parteApostila.secao(),
-                tipoInferido,
+                tipoResultado,
                 situacao,
                 candidatos
         );
