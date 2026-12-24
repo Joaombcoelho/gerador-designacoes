@@ -6,7 +6,7 @@ A tela fica disponível no menu lateral em **Importar apostila**.
 
 1. Extrair diretamente os arquivos RTF pela tela do aplicativo, selecionando a pasta com os arquivos; ou selecionar um arquivo JSON já produzido anteriormente.
 2. Conferir erros e avisos da validação.
-3. Conferir, por semana, a leitura bíblica, os cânticos e as oito partes.
+3. Conferir, por semana, a leitura bíblica, os cânticos e as 8 a 10 partes.
 4. Informar explicitamente a data real da reunião para cada semana.
 5. Consultar sugestões de correspondência e selecionar manualmente uma parte existente do catálogo.
 6. Gerar a prévia técnica, que verifica se as datas já possuem programação e apresenta erros/avisos.
@@ -32,7 +32,7 @@ A tela fica disponível no menu lateral em **Importar apostila**.
 
 ## Confirmação e gravação
 
-Quando a prévia não contém erros, todas as semanas têm oito mapeamentos únicos e não há datas conflitantes, o botão **Confirmar importação** fica habilitado. A tela apresenta uma confirmação explícita antes de gravar.
+Quando a prévia não contém erros, todas as semanas têm entre 8 e 10 mapeamentos únicos e não há datas conflitantes, o botão **Confirmar importação** fica habilitado. A tela apresenta uma confirmação explícita antes de gravar.
 
 - A confirmação usa o resultado da prévia atual; qualquer alteração posterior nas datas ou nas seleções invalida a prévia e exige conferência novamente.
 - O serviço monta cada programação em memória, usa as partes fixas do serviço de programação e as partes variáveis selecionadas, e aplica os temas e durações confirmados.
