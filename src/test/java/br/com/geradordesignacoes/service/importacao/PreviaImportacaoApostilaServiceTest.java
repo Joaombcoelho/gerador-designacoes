@@ -86,6 +86,26 @@ class PreviaImportacaoApostilaServiceTest {
     }
 
     @Test
+    void deveAceitarDezOcorrenciasNaSemana() {
+        List<MapeadorParteApostilaService.ResultadoMapeamento> partes =
+                java.util.stream.IntStream.rangeClosed(1, 10)
+                        .mapToObj(numero -> new MapeadorParteApostilaService.ResultadoMapeamento(
+                                numero, "Tema " + numero, 5, SecaoParte.MINISTERIO,
+                                TipoParte.DEMONSTRACAO,
+                                MapeadorParteApostilaService.SituacaoMapeamento.CORRESPONDENCIA_UNICA,
+                                List.of(parte(numero, SecaoParte.MINISTERIO, TipoParte.DEMONSTRACAO))))
+                        .toList();
+
+        var semana = new PreviaImportacaoApostilaService.SemanaPrevia(
+                LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 8),
+                LocalDate.of(2026, 11, 4), "Salmo 1",
+                new ImportacaoApostilaJsonService.CanticosApostila(1, 2, 3),
+                partes, false);
+
+        assertTrue(semana.podeProsseguirParaConfirmacao());
+    }
+
+    @Test
     void deveUsarEscolhaManualNaPreviaTecnica() throws Exception {
         Path json = criarJsonValido();
         LocalDate inicioApostila = LocalDate.of(2026, 11, 2);
