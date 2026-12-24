@@ -167,16 +167,13 @@ public class ImportacaoApostilaView {
                     + " (" + resultado.quantidadeArquivos() + " arquivo(s), "
                     + resultado.quantidadeSemanas() + " semana(s))");
 
-            Alert resumo = new Alert(resultado.alertas().isEmpty()
-                    ? Alert.AlertType.INFORMATION : Alert.AlertType.WARNING);
-            resumo.setTitle("Extração concluída");
-            resumo.setHeaderText("JSON provisório gerado");
-            resumo.setContentText("Arquivos RTF: " + resultado.quantidadeArquivos()
-                    + "\nSemanas identificadas: " + resultado.quantidadeSemanas()
-                    + "\nAlertas para conferência: " + resultado.alertas().size()
-                    + "\n\nO JSON foi carregado na tela. Nenhuma programação foi alterada.");
-            resumo.showAndWait();
-            salvarCopiaButton.setDisable(false);
+            if (temporario.equals(arquivoSelecionado)) {
+                statusRodape.setText("Extração concluída: " + resultado.quantidadeArquivos()
+                        + " arquivo(s), " + resultado.quantidadeSemanas()
+                        + " semana(s) identificada(s), " + resultado.alertas().size()
+                        + " alerta(s) para conferência. Nenhuma programação foi alterada.");
+                salvarCopiaButton.setDisable(false);
+            }
         } catch (IOException | RuntimeException e) {
             mostrarAlerta(Alert.AlertType.ERROR, "Não foi possível extrair a apostila", e.getMessage());
         }
