@@ -6,6 +6,7 @@ import br.com.geradordesignacoes.model.Privilegio;
 import br.com.geradordesignacoes.model.SexoPermitido;
 import br.com.geradordesignacoes.model.NivelLeitura;
 import br.com.geradordesignacoes.model.TipoParticipacao;
+import br.com.geradordesignacoes.model.TipoVariacaoParte;
 import java.util.List;
 import br.com.geradordesignacoes.model.TipoParte;
 import org.junit.jupiter.api.Test;
@@ -118,6 +119,23 @@ class MapeadorParteApostilaServiceTest {
         assertEquals(List.of("Fazendo discípulos_Ancião", "Fazendo discípulos"),
                 resultado.candidatos().stream().map(Parte::getNome).toList());
         assertEquals(false, resultado.possuiCorrespondenciaUnica());
+    }
+
+    @Test
+    void deveOferecerCandidatosDaSecaoQuandoTipoDeMinisterioNaoTemCorrespondenciaExata() {
+        Parte demonstracao = new Parte(
+                31, "Demonstração", TipoParte.DEMONSTRACAO, Privilegio.PUBLICADOR,
+                false, SexoPermitido.AMBOS, 1, false, NivelLeitura.BASICO,
+                SecaoParte.MINISTERIO, TipoVariacaoParte.VARIAVEL, true, 4, List.of());
+        var parteApostila = parte(4, "Tema da designação",
+                SecaoParte.MINISTERIO, "Iniciando conversas", "Demonstração.");
+
+        var resultado = service.mapear(parteApostila, List.of(demonstracao));
+
+        assertNull(resultado.tipoInferido());
+        assertEquals(MapeadorParteApostilaService.SituacaoMapeamento.REQUER_CONFERENCIA,
+                resultado.situacao());
+        assertEquals(List.of(demonstracao), resultado.candidatos());
     }
 
     private static Parte parteCatalogo(String nome, TipoParte tipo, int ordem) {
